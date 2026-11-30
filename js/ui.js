@@ -87,3 +87,10 @@ export function confetti() {
   document.body.append(box);
   setTimeout(() => box.remove(), 3000);
 }
+
+// Like el.append, but skips null/false and flattens arrays, so optional
+// pieces can be written inline as `cond ? h(...) : null`.
+export function put(el, ...kids) {
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}

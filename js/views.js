@@ -1,10 +1,10 @@
 // The screens: Home, Quests, Family Council, Trail, Stats and Settings,
 // plus the sheets for logging an Oops or a Sparkle.
-import { h, clear, toast, sheet, confetti } from './ui.js';
+import { h, clear, toast, sheet, confetti, put } from './ui.js';
 import { img, drawPet, HABIT_ICONS, BUDDIES, TOYS, OOPS_ICONS, COLORS, sprite } from './sprites.js';
 import { play } from './sound.js';
 import { prettyDay, prettyMoment, shortDay, dayOf, addDays, dayNum, localMoment } from './dates.js';
-import { personSeason, questList, wheelQuests, weeklyTrend } from './model.js';
+import { personSeason, questList, wheelQuests, weeklyTrend, habitsFor, habitPeople, MAX_HABITS_EACH } from './model.js';
 import { addDevice, signOut } from './setup.js';
 import { hashPin } from './crypto.js';
 
@@ -69,10 +69,10 @@ export function home(app, screen) {
     h('div', { class: 'pet-name' }, app.st.petName.toUpperCase()),
     h('div', { class: 'bubble' }, petLine(app)),
     h('div', { class: 'pet-wrap' }, petView(app)));
-  screen.append(room);
+  put(screen, room);
 
   if (pet.stage === 0) {
-    screen.append(h('div', { class: 'banner section' }, h('b', {}, 'Ready to hatch? '),
+    put(screen, h('div', { class: 'banner section' }, h('b', {}, 'Ready to hatch? '),
       'Read the starter rules together (Council → Rules). When everyone agrees, a grown-up taps hatch.',
       h('div', { class: 'row', style: { marginTop: '6px' } },
         h('button', { class: 'btn yellow tiny', onclick: () => app.go('council') }, 'See the rules'),
@@ -82,7 +82,7 @@ export function home(app, screen) {
         } }, '🥚 Hatch!'))));
   }
   if (family.owed > 0) {
-    screen.append(h('div', { class: 'banner pink section' }, img('icecream', 28), ` A whole clean family week! ${family.owed > 1 ? family.owed + ' ice creams' : 'Ice cream'} earned.`,
+    put(screen, h('div', { class: 'banner pink section' }, img('icecream', 28), ` A whole clean family week! ${family.owed > 1 ? family.owed + ' ice creams' : 'Ice cream'} earned.`,
       h('button', { class: 'btn tiny', style: { marginLeft: '8px' }, onclick: async () => {
         if (!(await app.requireGrown('Ice cream given?'))) return;
         if (await app.addEvent({ type: 'treat', person: '', note: 'Ice cream!' }, 'Treat: ice cream for everyone')) { confetti(); app.render(); }
@@ -90,13 +90,13 @@ export function home(app, screen) {
   }
   const disputes = app.st.events.filter(e => e.type === 'oops' && !e.removed && e.dispute && !e.dispute.outcome);
   if (disputes.length) {
-    screen.append(h('div', { class: 'banner section' }, `🤔 ${disputes.length} Oops need${disputes.length === 1 ? 's' : ''} a second opinion. `,
+    put(screen, h('div', { class: 'banner section' }, `🤔 ${disputes.length} Oops need${disputes.length === 1 ? 's' : ''} a second opinion. `,
       h('a', { href: '#', onclick: e => { e.preventDefault(); app.go('trail'); } }, 'Look in the trail')));
   }
 
   const spq = +app.st.settings.strikes_per_quest || 3;
   const icon = oopsIcon(app);
-  screen.append(h('div', { class: 'buddies' }, people.map(p => {
+  put(screen, h('div', { class: 'buddies' }, people.map(p => {
     const shown = Math.min(p.oops, spq);
     return h('button', { class: `buddy bg-${p.color || 'mint'}`, onclick: () => personSheet(app, p.id), 'aria-label': `${p.name}: ${p.oops} Oops, ${p.streak} day streak` },
       p.questNeeded ? h('span', { class: 'flag' }, 'spin!') : p.quest ? h('span', { class: 'flag' }, 'quest') : null,
@@ -106,11 +106,11 @@ export function home(app, screen) {
       h('div', { class: 'streak' }, img('flame', 16), String(p.streak)));
   })));
 
-  screen.append(h('div', { class: 'big-buttons' },
+  put(screen, h('div', { class: 'big-buttons' },
     h('button', { class: 'big-btn oops', onclick: () => oopsSheet(app) }, img(icon.sprite, 40), 'Oops'),
     h('button', { class: 'big-btn sparkle', onclick: () => sparkleSheet(app) }, img('sparkle', 40), 'Sparkle'),
     h('button', { class: 'big-btn quests', onclick: () => app.go('quests') }, img('broom', 40), 'Quests')));
-  screen.append(h('p', { class: 'center small muted section' },
+  put(screen, h('p', { class: 'center small muted section' },
     `${app.st.season.name}: ${prettyDay(app.st.season.start)} – ${prettyDay(app.st.season.end)} · `,
     h('a', { href: '#', onclick: e => { e.preventDefault(); app.go('stats'); } }, 'Stats')));
 }
@@ -119,7 +119,7 @@ export function home(app, screen) {
 
 export function whoAmI(app, closable) {
   sheet('Who’s playing on this device?', (body, close) => {
-    body.append(h('p', { class: 'small muted' }, 'This is who gets the credit for logging and voting. On the shared tablet, tap yourself each time.'),
+    put(body, h('p', { class: 'small muted' }, 'This is who gets the credit for logging and voting. On the shared tablet, tap yourself each time.'),
       h('div', { class: 'pick-grid' }, app.st.members.map(m => h('button', { class: 'pick' + (app.me === m.id ? ' on' : ''), onclick: () => { app.setMe(m.id); play('boop'); close(); app.render(); } }, buddyImg(m, 44), m.name))));
   }, { onClose: () => { if (!closable && !app.me) setTimeout(() => whoAmI(app, false), 50); } });
 }
@@ -138,7 +138,7 @@ function personSheet(app, id) {
   const per = +app.st.settings.sparkles_per_earnback || 5;
   const icon = oopsIcon(app);
   sheet(p.name, (body, close) => {
-    body.append(
+    put(body, 
       h('div', { class: 'row' }, buddyImg(p, 72), h('div', {},
         h('div', {}, h('b', {}, `${p.oops} Oops`), ` of ${spq} `, ...Array.from({ length: Math.min(p.oops, spq) }, () => img(icon.sprite, 20))),
         h('div', {}, img('flame', 18), ` ${p.streak}-day streak`),
@@ -162,12 +162,15 @@ function oopsSheet(app, presetPerson) {
     const draw = () => {
       clear(body);
       if (!pick.person) {
-        body.append(h('p', {}, 'Who?'), h('div', { class: 'pick-grid' }, app.st.members.map(m =>
+        put(body, h('p', {}, 'Who?'), h('div', { class: 'pick-grid' }, app.st.members.map(m =>
           h('button', { class: 'pick', onclick: () => { play('boop'); pick.person = m.id; draw(); } }, buddyImg(m, 44), m.name))));
         return;
       }
       if (!pick.habit) {
-        body.append(h('p', {}, `Which habit for ${app.name(pick.person)}?`), h('div', { class: 'pick-grid' }, app.st.habits.map(r =>
+        const mine = habitsFor(app.st.rules, pick.person);
+        put(body, h('p', {}, `Which habit for ${app.name(pick.person)}?`),
+          mine.length ? null : h('p', { class: 'small muted' }, 'No habits for this person yet.'),
+          h('div', { class: 'pick-grid' }, mine.map(r =>
           h('button', { class: 'pick', onclick: () => { play('boop'); pick.habit = r.id; draw(); } }, habitImg(r, 40), r.text))),
           presetPerson ? null : h('button', { class: 'btn ghost tiny section', onclick: () => { pick.person = ''; draw(); } }, '← Back'));
         return;
@@ -175,7 +178,7 @@ function oopsSheet(app, presetPerson) {
       const habit = app.habit(pick.habit);
       const note = h('input', { class: 'text', placeholder: 'e.g. left for the trampoline', maxlength: 120 });
       const when = h('input', { class: 'text', type: 'datetime-local', value: app.now(), min: app.st.settings.trial_start + 'T00:00', max: app.now() });
-      body.append(
+      put(body, 
         h('div', { class: 'row' }, buddyImg(app.member(pick.person), 40), h('b', {}, app.name(pick.person)), '·', habitImg(habit, 28), habit.text),
         h('div', { class: 'card butter section' }, h('b', {}, 'Was there one gentle reminder first?'),
           h('p', { class: 'small' }, 'We always give one friendly reminder before an Oops.'),
@@ -215,7 +218,7 @@ function reminder(app, personId, habit) {
   document.querySelector('.sheet-back')?.remove();
   const lines = { seatbelt: 'Seatbelt check! Click!', plate: 'Table check! Are we all finished?', backpack: 'Ready-to-go check! Got everything?' };
   sheet('Gentle reminder', (body, close) => {
-    body.append(h('div', { class: 'center' },
+    put(body, h('div', { class: 'center' },
       h('img', { class: 'px anim-dance', src: drawPet({ stage: Math.max(1, app.st.pet.stage), mood: 'happy' }).url, width: 140, height: 130, alt: '' }),
       h('p', { style: { fontSize: '26px', fontWeight: 600 } }, habitImg(habit, 36), ' ', lines[habit.icon] || `${habit.text}!`),
       h('p', {}, `${app.name(personId)}, this is your one reminder. You’ve got this!`),
@@ -232,12 +235,12 @@ function sparkleSheet(app, presetPerson) {
     const draw = () => {
       clear(body);
       if (!pick.person) {
-        body.append(h('p', {}, 'Who did something great?'), h('div', { class: 'pick-grid' }, app.st.members.map(m =>
+        put(body, h('p', {}, 'Who did something great?'), h('div', { class: 'pick-grid' }, app.st.members.map(m =>
           h('button', { class: 'pick', onclick: () => { play('boop'); pick.person = m.id; draw(); } }, buddyImg(m, 44), m.name))));
         return;
       }
       const note = h('input', { class: 'text', placeholder: 'What did they do?', maxlength: 120 });
-      body.append(h('div', { class: 'row' }, buddyImg(app.member(pick.person), 40), h('b', {}, app.name(pick.person))),
+      put(body, h('div', { class: 'row' }, buddyImg(app.member(pick.person), 40), h('b', {}, app.name(pick.person))),
         pick.person === app.me ? h('p', { class: 'small muted' }, 'Sparkles you give yourself don’t count on the “given” board, but Mochi still loves them.') : null,
         h('label', { class: 'field' }, 'What happened?', note),
         h('div', { class: 'quick' }, SPARKLE_IDEAS.map(t => h('button', { class: 'chip small', onclick: () => { note.value = t; } }, t))),
@@ -261,28 +264,28 @@ function sparkleSheet(app, presetPerson) {
 
 export function quests(app, screen) {
   const { people, season, rules } = app.st;
-  screen.append(h('h2', {}, 'HELPER QUESTS'),
+  put(screen, h('h2', {}, 'HELPER QUESTS'),
     h('p', { class: 'small muted' }, `${app.st.settings.strikes_per_quest || 3} Oops make a Helper Quest: a helpful job you’re not wild about, from your own agreed list. Finishing it clears your Oops.`));
-  if (season.trial) screen.append(h('div', { class: 'banner' }, `Trial week: no quests yet. They start on ${prettyDay(addDays(season.end, 1))}.`));
+  if (season.trial) put(screen, h('div', { class: 'banner' }, `Trial week: no quests yet. They start on ${prettyDay(addDays(season.end, 1))}.`));
 
   const spinners = people.filter(p => p.questNeeded);
   const active = people.filter(p => p.quest);
-  if (spinners.length) screen.append(h('div', { class: 'section' }, h('h3', {}, 'Time to spin!'), spinners.map(p => {
+  if (spinners.length) put(screen, h('div', { class: 'section' }, h('h3', {}, 'Time to spin!'), spinners.map(p => {
     const list = questList(rules, p.id);
     return h('div', { class: `card bg-${p.color}` }, h('div', { class: 'row spread' }, h('div', { class: 'row' }, buddyImg(p, 36), h('b', {}, p.name)),
       list.length ? h('button', { class: 'btn yellow', onclick: () => wheelSheet(app, p.id) }, '🎡 Spin') : h('span', { class: 'small' }, 'No agreed quests yet')),
       list.length ? null : h('p', { class: 'small muted' }, 'Vote on some quests at the Family Council first.'));
   })));
-  if (active.length) screen.append(h('div', { class: 'section' }, h('h3', {}, 'Quests in progress'), active.map(p => {
+  if (active.length) put(screen, h('div', { class: 'section' }, h('h3', {}, 'Quests in progress'), active.map(p => {
     const late = dayNum(app.today()) > dayNum(p.quest.due);
     return h('div', { class: 'card mint' }, h('div', { class: 'row' }, buddyImg(p, 36), h('b', {}, p.name)),
       h('p', {}, '🧹 ', p.quest.text),
       h('p', { class: 'small muted' }, late ? `Was due ${prettyDay(p.quest.due)}. Still time to finish!` : `Done by ${prettyDay(p.quest.due)}`),
       h('button', { class: 'btn primary', onclick: () => questDone(app, p) }, '✅ Quest complete'));
   })));
-  if (!spinners.length && !active.length && !season.trial) screen.append(h('p', { class: 'center section' }, img('sparkle', 24), ' No quests right now. Nice going, family!'));
+  if (!spinners.length && !active.length && !season.trial) put(screen, h('p', { class: 'center section' }, img('sparkle', 24), ' No quests right now. Nice going, family!'));
 
-  screen.append(h('div', { class: 'section' }, h('h3', {}, 'Our quest lists'),
+  put(screen, h('div', { class: 'section' }, h('h3', {}, 'Our quest lists'),
     h('p', { class: 'small muted' }, 'Everyone keeps 3 to 5 agreed quests. New ones go through the Family Council.'),
     people.map(p => {
       const list = questList(rules, p.id);
@@ -300,11 +303,11 @@ function questDone(app, p) {
     let buddy = '';
     const grid = h('div', { class: 'pick-grid' });
     const paint = () => {
-      clear(grid).append(h('button', { class: 'pick' + (!buddy ? ' on' : ''), onclick: () => { buddy = ''; paint(); } }, img('star', 40), 'No buddy'),
+      put(clear(grid), h('button', { class: 'pick' + (!buddy ? ' on' : ''), onclick: () => { buddy = ''; paint(); } }, img('star', 40), 'No buddy'),
         ...app.st.members.filter(m => m.id !== p.id).map(m => h('button', { class: 'pick' + (buddy === m.id ? ' on' : ''), onclick: () => { buddy = m.id; paint(); } }, buddyImg(m, 40), m.name)));
     };
     paint();
-    body.append(h('p', {}, `Did someone help ${p.name} as a quest buddy? They earn a sparkle.`), grid,
+    put(body, h('p', {}, `Did someone help ${p.name} as a quest buddy? They earn a sparkle.`), grid,
       h('button', { class: 'btn primary block section', onclick: async () => {
         const ok = await app.addEvent({ type: 'quest_done', person: p.id, replaces_id: p.quest.id, note: p.quest.text, buddy },
           `Quest complete: ${p.name}${buddy ? ' with ' + app.name(buddy) : ''}`);
@@ -377,7 +380,7 @@ function wheelSheet(app, personId) {
       app.say(`Go ${p.name}! Quest: ${q.text}`, 'dance');
       app.render();
     } }, 'Start this quest');
-    body.append(h('div', { class: 'wheel-wrap' }, h('div', { class: 'wheel-pointer' }), cv), result, spin, save,
+    put(body, h('div', { class: 'wheel-wrap' }, h('div', { class: 'wheel-pointer' }), cv), result, spin, save,
       h('p', { class: 'small muted center' }, `Done by ${prettyDay(addDays(app.today(), +app.st.settings.quest_days || 3))}. A quest buddy can help!`));
   });
 }
@@ -391,17 +394,17 @@ export function council(app, screen) {
   // Starter rules (ids h-, r-, w-) were agreed on day one, so leave them out.
   const recent = rules.filter(r => ['agreed', 'declined', 'expired'].includes(r.status) && !/^[hrw]-/.test(r.id) &&
     r.proposed_on && dayNum(app.today()) - dayNum(r.proposed_on) <= 21).slice(-6).reverse();
-  screen.append(h('div', { class: 'row spread' }, h('h2', {}, 'FAMILY COUNCIL'), h('button', { class: 'btn lilac tiny', onclick: () => proposeSheet(app, {}) }, '+ Suggest')),
+  put(screen, h('div', { class: 'row spread' }, h('h2', {}, 'FAMILY COUNCIL'), h('button', { class: 'btn lilac tiny', onclick: () => proposeSheet(app, {}) }, '+ Suggest')),
     h('p', { class: 'small muted' }, `A suggestion passes with a majority (${Math.floor(members.length / 2) + 1} of ${members.length} 👍). 🤔 means “let’s talk at the next Family Council”. Grown-ups have the final say.`));
   const openQuests = open.filter(r => r.type === 'quest');
   const owners = [...new Set(openQuests.map(r => r.owner))];
-  screen.append(h('div', { class: 'section' }, h('h3', {}, `Open votes (${open.length})`),
+  put(screen, h('div', { class: 'section' }, h('h3', {}, `Open votes (${open.length})`),
     open.length ? null : h('p', { class: 'small muted' }, 'Nothing to vote on. Got an idea? Tap Suggest.'),
     open.filter(r => r.type !== 'quest').map(r => proposalCard(app, r)),
     owners.map(o => h('div', { class: 'card lilac' }, h('div', { class: 'row' }, buddyImg(app.member(o) || {}, 28), h('b', {}, `Quest ideas for ${app.name(o)}`)),
       openQuests.filter(r => r.owner === o).map(r => proposalCard(app, r, true))))));
-  if (talk.length) screen.append(h('div', { class: 'section' }, h('h3', {}, '🤔 Talk about at Family Council'), talk.map(r => proposalCard(app, r))));
-  if (recent.length) screen.append(h('div', { class: 'section' }, h('h3', {}, 'Recently decided'), recent.map(r => h('div', { class: 'card small' },
+  if (talk.length) put(screen, h('div', { class: 'section' }, h('h3', {}, '🤔 Talk about at Family Council'), talk.map(r => proposalCard(app, r))));
+  if (recent.length) put(screen, h('div', { class: 'section' }, h('h3', {}, 'Recently decided'), recent.map(r => h('div', { class: 'card small' },
     h('b', {}, { agreed: '📜 Agreed: ', declined: '✋ Not this time: ', expired: '⌛ Ran out of time: ' }[r.status]), r.text))));
   rulesPage(app, screen);
 }
@@ -433,7 +436,7 @@ function proposalCard(app, r, compact = false) {
   if (compact) return h('div', { class: 'compact-prop' }, h('div', {}, r.text), votes, grownRow);
   return h('div', { class: 'card lilac' },
     h('div', { class: 'row' }, r.type === 'habit' ? habitImg(r, 28) : null, h('span', { class: 'tag' }, TYPE_LABEL[r.type] || r.type),
-      r.owner ? h('span', { class: 'tag' }, `for ${app.name(r.owner)}`) : null),
+      r.type === 'habit' ? h('span', { class: 'tag' }, forWhom(app, r)) : r.owner ? h('span', { class: 'tag' }, `for ${app.name(r.owner)}`) : null),
     h('p', {}, h('b', {}, r.text)),
     h('p', { class: 'small muted' }, `Suggested by ${app.name(r.proposed_by)} on ${prettyDay(r.proposed_on)}`,
       t.voters.length ? ` · voted: ${t.voters.map(v => app.name(v)).join(', ')}` : ''),
@@ -447,20 +450,24 @@ function lastVote(app, pid, member) {
 
 function proposeSheet(app, preset) {
   if (!needMe(app)) return;
-  const f = { type: preset.type || 'habit', owner: preset.owner || app.me, icon: 'star' };
+  const f = { type: preset.type || 'habit', owner: preset.owner || app.me, icon: 'star', text: '', who: [] };
   sheet('Suggest something', (body, close) => {
     const draw = () => {
       clear(body);
-      const habits = app.st.habits.length;
-      const text = h('input', { class: 'text', maxlength: 100, placeholder: { habit: 'e.g. Brush teeth before bed', rule: 'e.g. Oops can’t be logged at bedtime', quest: 'e.g. Fold the towels', reward: 'e.g. Movie night with popcorn', name: 'e.g. Dumpling' }[f.type] });
-      body.append(h('div', { class: 'quick' }, Object.entries(TYPE_LABEL).map(([k, v]) => h('button', { class: 'chip small' + (f.type === k ? ' on' : ''), onclick: () => { f.type = k; draw(); } }, v))),
-        f.type === 'habit' && habits >= 5 ? h('div', { class: 'banner pink section' }, 'We already have 5 habits, the most we keep. A grown-up can retire one on the Rules page first.') : null,
+      // Everyone the new habit would cover must have room for one more.
+      const covered = f.who.length ? f.who : app.st.members.map(m => m.id);
+      const full = covered.filter(id => habitsFor(app.st.rules, id).length >= MAX_HABITS_EACH);
+      const blocked = f.type === 'habit' && full.length > 0;
+      const text = h('input', { class: 'text', maxlength: 100, value: f.text, oninput: e => { f.text = e.target.value; }, placeholder: { habit: 'e.g. Brush teeth before bed', rule: 'e.g. Oops can’t be logged at bedtime', quest: 'e.g. Fold the towels', reward: 'e.g. Movie night with popcorn', name: 'e.g. Dumpling' }[f.type] });
+      put(body, h('div', { class: 'quick' }, Object.entries(TYPE_LABEL).map(([k, v]) => h('button', { class: 'chip small' + (f.type === k ? ' on' : ''), onclick: () => { f.type = k; draw(); } }, v))),
+        blocked ? h('div', { class: 'banner pink section' }, `${full.map(id => app.name(id)).join(', ')} already ${full.length === 1 ? 'has' : 'have'} ${MAX_HABITS_EACH} habits, the most we keep. Pick other people, or a grown-up can retire one on the Rules page first.`) : null,
         h('label', { class: 'field' }, f.type === 'habit' ? 'The habit, said as what we want' : f.type === 'name' ? `A new name for ${app.st.petName}` : 'Your idea', text),
         f.type === 'habit' ? h('div', {}, h('p', { class: 'small' }, 'Pick an icon'), h('div', { class: 'quick' }, HABIT_ICONS.map(i => h('button', { class: 'chip' + (f.icon === i ? ' on' : ''), onclick: () => { f.icon = i; draw(); } }, img(i, 24))))) : null,
+        f.type === 'habit' ? h('div', {}, h('p', { class: 'small' }, 'Who is it for?'), whoPicker(app, f.who, next => { f.who = next; draw(); })) : null,
         f.type === 'quest' ? h('label', { class: 'field' }, 'Whose quest list?', h('select', { onchange: e => { f.owner = e.target.value; } }, app.st.members.map(m => h('option', { value: m.id, selected: m.id === f.owner ? true : null }, m.name)))) : null,
-        h('button', { class: 'btn lilac block section', disabled: f.type === 'habit' && habits >= 5 ? true : null, onclick: async () => {
+        h('button', { class: 'btn lilac block section', disabled: blocked ? true : null, onclick: async () => {
           if (!text.value.trim()) { toast('Write your idea first'); return; }
-          const row = { id: app.newId('p'), type: f.type, text: text.value.trim(), icon: f.type === 'habit' ? f.icon : f.type === 'quest' ? 'broom' : 'star', owner: f.type === 'quest' ? f.owner : '',
+          const row = { id: app.newId('p'), type: f.type, text: text.value.trim(), icon: f.type === 'habit' ? f.icon : f.type === 'quest' ? 'broom' : 'star', owner: f.type === 'quest' ? f.owner : f.type === 'habit' ? f.who.join(' ') : '',
             status: 'proposed', agreed_on: '', proposed_by: app.me, proposed_on: app.today(), locked: '', decided_by: '' };
           const ok = await app.save('rules', rows => [...rows, row], `Suggestion from ${app.name(app.me)}: ${row.text}`);
           if (!ok) return;
@@ -474,25 +481,57 @@ function proposeSheet(app, preset) {
   });
 }
 
+// "Everyone", or the names of the people a habit is for.
+function forWhom(app, r) {
+  const ids = habitPeople(r);
+  return ids.length ? `for ${ids.map(id => app.name(id)).join(' & ')}` : 'for everyone';
+}
+
+// Chips to choose who a habit is for. An empty list means everyone.
+function whoPicker(app, who, onChange) {
+  return h('div', { class: 'quick' },
+    h('button', { class: 'chip small' + (!who.length ? ' on' : ''), onclick: () => onChange([]) }, 'Everyone'),
+    app.st.members.map(m => h('button', { class: 'chip small' + (who.includes(m.id) ? ' on' : ''), 'aria-pressed': who.includes(m.id) ? 'true' : 'false',
+      onclick: () => onChange(who.includes(m.id) ? who.filter(x => x !== m.id) : [...who, m.id]) }, img(m.buddy, 18), m.name)));
+}
+
+function whoSheet(app, r) {
+  let who = habitPeople(r);
+  sheet('Who is this habit for?', (body, close) => {
+    const draw = () => {
+      put(clear(body), h('p', {}, h('b', {}, r.text)), whoPicker(app, who, next => { who = next; draw(); }),
+        h('p', { class: 'small muted' }, 'Past Oops stay in the trail either way.'),
+        h('button', { class: 'btn primary block section', onclick: async () => {
+          if (await app.updateRow('rules', r.id, { owner: who.join(' ') }, `${r.text}: now ${forWhom(app, { owner: who.join(' ') })}`)) { close(); app.render(); }
+        } }, 'Save'));
+    };
+    draw();
+  });
+}
+
 function rulesPage(app, screen) {
   const { rules } = app.st;
   const agreed = rules.filter(r => r.status === 'agreed' && r.type !== 'quest');
   const groups = [['habit', 'Our habits'], ['rule', 'Our rules'], ['reward', 'Rewards'], ['name', 'Pet names']];
-  screen.append(h('div', { class: 'section' }, h('h2', {}, 'RULES PAGE'), h('p', { class: 'small muted' }, 'Everything the family agreed, with the day it started.'),
+  put(screen, h('div', { class: 'section' }, h('h2', {}, 'RULES PAGE'), h('p', { class: 'small muted' }, 'Everything the family agreed, with the day it started.'),
     groups.map(([type, title]) => {
       const list = agreed.filter(r => r.type === type);
       if (!list.length) return null;
-      return h('div', { class: 'card butter' }, h('h3', {}, title), list.map(r => h('div', { class: 'row', style: { margin: '6px 0' } },
+      return h('div', { class: 'card butter' }, h('h3', {}, title), list.map(r => h('div', { class: 'rule-row' },
         type === 'habit' ? habitImg(r, 28) : img(r.icon || 'scroll', 22),
-        h('span', { style: { flex: 1 } }, r.text, h('span', { class: 'small muted' }, ` · since ${shortDay(r.agreed_on || r.proposed_on)}`)),
-        r.locked ? h('span', { class: 'tag lock', title: 'A safety rule. It can’t be voted away.' }, '🔒 non-negotiable') : null,
-        app.isGrown() && type === 'habit' ? h('button', { class: 'btn tiny', onclick: async () => {
-          await app.updateRow('rules', r.id, { locked: r.locked ? '' : '1' }, `${r.locked ? 'Unlock' : 'Lock'}: ${r.text}`); app.render();
-        } }, r.locked ? 'Unlock' : 'Lock') : null,
-        app.isGrown() && !r.locked ? h('button', { class: 'btn tiny danger', onclick: async () => {
-          if (!confirm(`Retire “${r.text}”? Its past Oops stay in the trail.`)) return;
-          await app.updateRow('rules', r.id, { status: 'retired', decided_by: app.me }, `Retired: ${r.text}`); app.render();
-        } }, 'Retire') : null)));
+        h('div', { style: { flex: 1, minWidth: 0 } },
+          h('div', {}, r.text),
+          h('div', { class: 'small muted' }, type === 'habit' ? `${forWhom(app, r)} · ` : '', `since ${shortDay(r.agreed_on || r.proposed_on)}`,
+            r.locked ? h('span', { class: 'tag lock', title: 'A safety rule. It can’t be voted away.', style: { marginLeft: '6px' } }, '🔒 non-negotiable') : null),
+          app.isGrown() ? h('div', { class: 'row', style: { marginTop: '6px' } },
+            type === 'habit' ? h('button', { class: 'btn tiny', onclick: () => whoSheet(app, r) }, '👥 Who?') : null,
+            type === 'habit' ? h('button', { class: 'btn tiny', onclick: async () => {
+              await app.updateRow('rules', r.id, { locked: r.locked ? '' : '1' }, `${r.locked ? 'Unlock' : 'Lock'}: ${r.text}`); app.render();
+            } }, r.locked ? 'Unlock' : 'Lock') : null,
+            !r.locked ? h('button', { class: 'btn tiny danger', onclick: async () => {
+              if (!confirm(`Retire “${r.text}”? Its past Oops stay in the trail.`)) return;
+              await app.updateRow('rules', r.id, { status: 'retired', decided_by: app.me }, `Retired: ${r.text}`); app.render();
+            } }, 'Retire') : null) : null))));
     })));
 }
 
@@ -502,11 +541,11 @@ export function trail(app, screen) {
   const who = app.trailFor || '';
   const seasonN = app.trailSeason ?? app.st.season.n;
   const season = app.st.seasonList.find(s => s.n === seasonN) || app.st.season;
-  screen.append(h('div', { class: 'row spread' }, h('h2', {}, 'THE TRAIL'), h('button', { class: 'btn tiny lilac', onclick: () => app.go('stats') }, '📊 Stats')));
-  screen.append(h('div', { class: 'quick' },
+  put(screen, h('div', { class: 'row spread' }, h('h2', {}, 'THE TRAIL'), h('button', { class: 'btn tiny lilac', onclick: () => app.go('stats') }, '📊 Stats')));
+  put(screen, h('div', { class: 'quick' },
     h('button', { class: 'chip small' + (!who ? ' on' : ''), onclick: () => { app.trailFor = ''; app.render(); } }, 'Everyone'),
     app.st.members.map(m => h('button', { class: 'chip small' + (who === m.id ? ' on' : ''), onclick: () => { app.trailFor = m.id; app.render(); } }, m.name))));
-  screen.append(h('div', { class: 'quick' }, [...app.st.seasonList].reverse().map(s => h('button', { class: 'chip small' + (s.n === season.n ? ' on' : ''), onclick: () => { app.trailSeason = s.n; app.render(); } }, s.name))));
+  put(screen, h('div', { class: 'quick' }, [...app.st.seasonList].reverse().map(s => h('button', { class: 'chip small' + (s.n === season.n ? ' on' : ''), onclick: () => { app.trailSeason = s.n; app.render(); } }, s.name))));
 
   const inSeason = e => dayNum(dayOf(e.date)) >= dayNum(season.start) && dayNum(dayOf(e.date)) <= dayNum(season.end);
   const items = app.st.events.filter(e => inSeason(e) && (!who || e.person === who || e.buddy === who || (e.type === 'treat')))
@@ -523,7 +562,7 @@ export function trail(app, screen) {
   const list = h('div', { class: 'section' });
   if (!items.length) list.append(h('p', { class: 'center muted' }, 'Nothing here yet.'));
   for (const it of items) list.append(trailItem(app, it));
-  screen.append(h('div', { class: 'season-line' }, `${season.name.toUpperCase()} · ${shortDay(season.start)} – ${shortDay(season.end)}`), list);
+  put(screen, h('div', { class: 'season-line' }, `${season.name.toUpperCase()} · ${shortDay(season.start)} – ${shortDay(season.end)}`), list);
 }
 
 function trailItem(app, it) {
@@ -583,7 +622,7 @@ function describeChange(app, x) {
 function dispute(app, e) {
   sheet('I don’t think so', (body, close) => {
     const note = h('input', { class: 'text', placeholder: 'Why? (optional)', maxlength: 120 });
-    body.append(h('p', {}, 'Someone else in the family will take a look and keep it or drop it.'), h('label', { class: 'field' }, 'Note', note),
+    put(body, h('p', {}, 'Someone else in the family will take a look and keep it or drop it.'), h('label', { class: 'field' }, 'Note', note),
       h('button', { class: 'btn primary block section', onclick: async () => {
         if (await app.addEvent({ type: 'dispute', replaces_id: e.id, person: e.person, note: note.value.trim() }, `${app.name(app.me)} asked for a second opinion`)) { close(); app.render(); }
       } }, 'Ask for a second opinion'));
@@ -601,7 +640,7 @@ async function removeOops(app, e) {
   if (!(await app.requireGrown('Remove an Oops'))) return;
   sheet('Remove this Oops?', (body, close) => {
     const note = h('input', { class: 'text', placeholder: 'Why? (optional)', maxlength: 120 });
-    body.append(h('p', {}, 'It will show as removed in the trail, so everyone can see what changed.'), h('label', { class: 'field' }, 'Reason', note),
+    put(body, h('p', {}, 'It will show as removed in the trail, so everyone can see what changed.'), h('label', { class: 'field' }, 'Reason', note),
       h('button', { class: 'btn danger block section', onclick: async () => {
         if (await app.addEvent({ type: 'remove', replaces_id: e.id, person: e.person, note: note.value.trim() }, `Removed an Oops for ${app.name(e.person)} (by ${app.name(app.me)})`)) { close(); app.render(); }
       } }, 'Remove'));
@@ -616,7 +655,7 @@ async function editSheet(app, e) {
     const habit = h('select', {}, allHabits.map(r => h('option', { value: r.id, selected: r.id === e.habit ? true : null }, r.text)));
     const when = h('input', { type: 'datetime-local', value: e.date.length === 10 ? e.date + 'T12:00' : e.date.slice(0, 16), min: app.st.settings.trial_start + 'T00:00', max: app.now() });
     const note = h('input', { value: e.note || '', maxlength: 120 });
-    body.append(h('label', { class: 'field' }, 'Who', person), h('label', { class: 'field' }, 'Habit', habit), h('label', { class: 'field' }, 'When', when), h('label', { class: 'field' }, 'Note', note),
+    put(body, h('label', { class: 'field' }, 'Who', person), h('label', { class: 'field' }, 'Habit', habit), h('label', { class: 'field' }, 'When', when), h('label', { class: 'field' }, 'Note', note),
       h('button', { class: 'btn primary block section', onclick: async () => {
         if (!okWhen(app, when.value)) return;
         const fields = { type: 'edit', replaces_id: e.id, person: person.value, habit: habit.value, date: when.value || e.date, note: note.value.trim() || (e.note ? '-' : '') };
@@ -633,19 +672,19 @@ const SERIES = ['#2f7fc1', '#c46a1c', '#2e9e6e', '#8a5cc2', '#b8406e'];
 
 export function stats(app, screen) {
   const { boards, family, people } = app.st;
-  screen.append(h('div', { class: 'row spread' }, h('h2', {}, 'STATS'), h('button', { class: 'btn tiny lilac', onclick: () => app.go('trail') }, '📜 Trail')));
+  put(screen, h('div', { class: 'row spread' }, h('h2', {}, 'STATS'), h('button', { class: 'btn tiny lilac', onclick: () => app.go('trail') }, '📜 Trail')));
   const board = (title, rows, unit, icon) => h('div', { class: 'card' }, h('h3', {}, title), h('ol', { class: 'board' }, rows.map((r, i) => {
     const m = app.member(r.id);
     return h('li', {}, h('span', { class: 'rank' }, `${i + 1}.`), buddyImg(m, 28), m.name, h('span', { class: 'val' }, img(icon, 16), ` ${r.value} ${unit}`));
   })));
-  screen.append(h('div', { class: 'section' },
+  put(screen, h('div', { class: 'section' },
     board('Longest current streak', boards.streak, 'days', 'flame'),
     board('Most sparkles given (this season)', boards.given, '', 'sparkle'),
     h('div', { class: 'card butter' }, h('h3', {}, 'The whole family'),
       h('p', {}, `🔥 ${family.cleanNow} clean family days in a row`),
       h('p', {}, `🍦 ${family.earned} ice cream${family.earned === 1 ? '' : 's'} earned, ${family.given} enjoyed`),
       h('p', {}, `🧹 ${people.reduce((a, p) => a + p.questsDone, 0)} Helper Quests done this season`))));
-  screen.append(h('div', { class: 'section' }, trendChart(app)));
+  put(screen, h('div', { class: 'section' }, trendChart(app)));
 }
 
 function trendChart(app) {
@@ -701,7 +740,7 @@ export function settings(app, screen) {
   const s = app.st.settings;
   const grown = app.isGrown();
   const store = app.store;
-  screen.append(h('h2', {}, 'SETTINGS'),
+  put(screen, h('h2', {}, 'SETTINGS'),
     h('div', { class: 'card' }, h('h3', {}, 'This device'),
       h('p', {}, 'Playing as: ', h('b', {}, app.name(app.me) || 'nobody yet'), ' ', h('button', { class: 'btn tiny', onclick: () => whoAmI(app, true) }, 'Change')),
       h('p', { class: 'small muted' }, store.kind === 'github' ? `Saving to the private repo ${store.owner}/${store.repo}.` : 'Demo mode: saving in this browser only.'),
@@ -711,20 +750,20 @@ export function settings(app, screen) {
         h('button', { class: 'btn ghost', onclick: () => signOut(app) }, 'Sign this device out'))));
 
   if (!grown) {
-    screen.append(h('div', { class: 'card section' }, h('h3', {}, 'Family settings'), h('p', { class: 'small' }, 'Grown-ups unlock these with the family PIN.'),
+    put(screen, h('div', { class: 'card section' }, h('h3', {}, 'Family settings'), h('p', { class: 'small' }, 'Grown-ups unlock these with the family PIN.'),
       h('button', { class: 'btn lilac', onclick: async () => { if (await app.requireGrown('Family settings')) app.render(); } }, '🔒 Unlock')));
     return;
   }
 
   // Members
-  screen.append(h('div', { class: 'card section' }, h('h3', {}, 'The family'), app.st.members.map(m => memberRow(app, m)),
+  put(screen, h('div', { class: 'card section' }, h('h3', {}, 'The family'), app.st.members.map(m => memberRow(app, m)),
     h('button', { class: 'btn tiny section', onclick: async () => {
       const row = { id: app.newId('m'), name: 'New player', role: 'kid', buddy: 'chick', color: 'pink', sort: String(app.st.members.length + 1) };
       if (await app.save('members', rows => [...rows, row], 'Add a family member')) app.render();
     } }, '+ Add someone')));
 
   // Oops icon
-  screen.append(h('div', { class: 'card section' }, h('h3', {}, 'Oops counter icon'),
+  put(screen, h('div', { class: 'card section' }, h('h3', {}, 'Oops counter icon'),
     h('p', { class: 'small muted' }, 'Still to be picked. The kids could vote on it at the first Family Council.'),
     h('div', { class: 'quick' }, Object.entries(OOPS_ICONS).map(([k, v]) => h('button', { class: 'chip' + (s.oops_icon === k ? ' on' : ''), onclick: async () => { if (await app.setSettings({ oops_icon: k }, `Oops icon: ${v.label}`)) app.render(); } }, img(v.sprite, 22), v.label)))));
 
@@ -736,7 +775,7 @@ export function settings(app, screen) {
     ['key_expires', 'Family key expires on', 'date'],
   ];
   const inputs = {};
-  screen.append(h('div', { class: 'card section' }, h('h3', {}, 'Game rules'), h('p', { class: 'small muted' }, 'Changes here should go through a Family Council vote first.'),
+  put(screen, h('div', { class: 'card section' }, h('h3', {}, 'Game rules'), h('p', { class: 'small muted' }, 'Changes here should go through a Family Council vote first.'),
     fields.map(([k, label, type]) => h('label', { class: 'field' }, label, inputs[k] = h('input', { type, value: s[k] || '', min: type === 'number' ? 1 : null }))),
     h('button', { class: 'btn primary section', onclick: async () => {
       const changed = {};
@@ -745,7 +784,7 @@ export function settings(app, screen) {
       if (await app.setSettings(changed, 'Update game rules')) { toast('Saved'); app.render(); }
     } }, 'Save game rules')));
 
-  screen.append(h('div', { class: 'card section' }, h('h3', {}, 'Family PIN'),
+  put(screen, h('div', { class: 'card section' }, h('h3', {}, 'Family PIN'),
     h('button', { class: 'btn', onclick: async () => {
       const { askPin } = await import('./ui.js');
       const a = await askPin('New family PIN', 'Pick 4 digits'); if (!a) return;
@@ -756,7 +795,7 @@ export function settings(app, screen) {
     } }, 'Change PIN'),
     h('p', { class: 'small muted' }, 'Lost a phone? Make a new key on GitHub, delete the old one, then set this device up again and add the others by QR.')));
 
-  screen.append(h('p', { class: 'small muted center section' }, `${app.st.petName} hatched ${s.hatched_on ? prettyDay(s.hatched_on) : 'not yet'} · trial started ${s.trial_start ? prettyDay(s.trial_start) : '?'}`));
+  put(screen, h('p', { class: 'small muted center section' }, `${app.st.petName} hatched ${s.hatched_on ? prettyDay(s.hatched_on) : 'not yet'} · trial started ${s.trial_start ? prettyDay(s.trial_start) : '?'}`));
 }
 
 function memberRow(app, m) {
@@ -764,7 +803,7 @@ function memberRow(app, m) {
   const role = h('select', {}, ['adult', 'kid'].map(r => h('option', { value: r, selected: m.role === r ? true : null }, ROLE_LABEL[r])));
   let buddy = m.buddy, color = m.color;
   const pickers = h('div');
-  const paint = () => clear(pickers).append(
+  const paint = () => put(clear(pickers), 
     h('div', { class: 'quick' }, BUDDIES.map(b => h('button', { class: 'chip small' + (buddy === b ? ' on' : ''), onclick: () => { buddy = b; paint(); }, 'aria-label': b }, img(b, 22)))),
     h('div', { class: 'quick' }, COLOR_KEYS.map(c => h('button', { class: 'chip small' + (color === c ? ' on' : ''), style: { background: COLORS[c][0] }, onclick: () => { color = c; paint(); } }, c))));
   paint();

@@ -16,6 +16,10 @@ through the GitHub API. No Firebase, no server.
 - **Oops:** pick the person, pick the habit, confirm the one gentle reminder came first.
   Optional note and time. Anyone can log; only grown-ups (family PIN) can edit or remove.
   The person can say "I don't think so" and someone else keeps it or drops it.
+- **Personal habits:** a habit can be for everyone or just for some people (say, only Rui
+  Zhen). When you log an Oops, you only see that person's habits. Suggestions name who a habit
+  is for, and grown-ups can change it later on the Rules page (👥 Who?). Each person has at
+  most 5 habits.
 - **Sparkles:** 5 sparkles clear one Oops. A 7-day clean streak clears one too.
 - **Helper Quests:** at 3 Oops you spin a wheel of 3 to 5 quests from your own agreed list.
   Done by 3 days later; a quest buddy earns a sparkle. Finishing resets your Oops to zero.
@@ -62,6 +66,8 @@ the rest by QR. About 5 minutes.
 | `events.csv` | Oops, sparkle, quest, treat, and every edit | id, date, person, type, habit, note, logged_by, replaces_id, logged_at, buddy |
 | `members.csv` | family member | id, name, role, buddy, color, sort |
 | `rules.csv` | habit, rule, quest, reward or pet name (agreed or proposed) | id, type, text, icon, owner, status, agreed_on, proposed_by, proposed_on, locked, decided_by |
+
+In `rules.csv`, `owner` means who a row is for. For a quest, it is the person whose list it is on. For a habit, it lists member ids separated by spaces (`ruiqi ruizhen`); empty means everyone.
 | `votes.csv` | vote | proposal_id, member, vote, date |
 | `settings.csv` | setting | key, value |
 

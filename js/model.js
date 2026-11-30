@@ -284,6 +284,13 @@ export function withStatus(rules, votes, members, settings, today) {
 }
 
 export const activeHabits = rules => rules.filter(r => r.type === 'habit' && r.status === 'agreed');
+
+// A habit's owner column lists who it is for, as member ids separated by
+// spaces or commas. Empty means everyone.
+export const habitPeople = r => String(r?.owner || '').split(/[\s,;]+/).filter(Boolean);
+export const habitApplies = (r, personId) => { const p = habitPeople(r); return !p.length || p.includes(personId); };
+export const habitsFor = (rules, personId) => activeHabits(rules).filter(r => habitApplies(r, personId));
+export const MAX_HABITS_EACH = 5;
 export const questList = (rules, personId) => rules.filter(r => r.type === 'quest' && r.owner === personId && r.status === 'agreed');
 
 export function petName(rules, settings) {
