@@ -67,6 +67,7 @@ export const app = {
     try {
       const rows = await this.store.change(file, fn, message);
       this.data[file] = rows;
+      this.lastSig = JSON.stringify(this.data);
       this.rebuild();
       return true;
     } catch (e) {
@@ -107,8 +108,11 @@ export const app = {
     try {
       const { data, missing } = await this.store.loadAll();
       this.data = data;
+      this.syncedAt = Date.now();
       this.rebuild();
-      this.render();
+      // Don't redraw under someone's fingers if nothing changed.
+      const sig = JSON.stringify(data);
+      if (sig !== this.lastSig || !quiet) { this.lastSig = sig; this.render(); }
       return missing;
     } catch (e) {
       if (!quiet) toast(e.message, true);
@@ -180,6 +184,8 @@ async function boot() {
     if (conn) await app.store.checkRepo();
     const { data, missing } = await app.store.loadAll();
     app.data = data;
+    app.syncedAt = Date.now();
+    app.lastSig = JSON.stringify(data);
     if (missing.length === Object.keys(FILES).length || (missing.includes('settings') && missing.includes('members'))) {
       if (demo) { await seedDemo(); return boot(); }
       return setup.startFresh(app, screen, boot);
@@ -218,7 +224,9 @@ let refreshTimer;
 function startRefresh() {
   clearInterval(refreshTimer);
   // Pick up what others logged: every 2 minutes, and when the app comes back.
-  refreshTimer = setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.sheet')) app.reload().catch(() => {}); }, 120000);
+  // Unchanged files answer "304 Not Modified", which GitHub doesn't count
+  // against the key's hourly limit, so checking every 30 seconds is cheap.
+  refreshTimer = setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('.sheet')) app.reload().catch(() => {}); }, 30000);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && app.st && !document.querySelector('.sheet')) app.reload().catch(() => {});

@@ -1,7 +1,7 @@
 // The screens: Home, Quests, Family Council, Trail, Stats and Settings,
 // plus the sheets for logging an Oops or a Sparkle.
 import { h, clear, toast, sheet, confetti, put } from './ui.js';
-import { img, drawPet, HABIT_ICONS, BUDDIES, TOYS, OOPS_ICONS, COLORS, sprite } from './sprites.js';
+import { img, drawPet, HABIT_ICONS, BUDDIES, BUDDY_NAMES, TOYS, OOPS_ICONS, COLORS, sprite } from './sprites.js';
 import { play } from './sound.js';
 import { prettyDay, prettyMoment, shortDay, dayOf, addDays, dayNum, localMoment } from './dates.js';
 import { personSeason, questList, wheelQuests, weeklyTrend, habitsFor, habitPeople, MAX_HABITS_EACH } from './model.js';
@@ -16,26 +16,79 @@ const VOTE_FACE = { up: '👍', talk: '🤔', down: '👎' };
 
 const oopsIcon = app => OOPS_ICONS[app.st.settings.oops_icon] || OOPS_ICONS.cloud;
 const buddyImg = (m, size = 40) => img(m.buddy || 'bear', size, { alt: '' });
+export const buddyName = m => (m && (m.buddy_name || BUDDY_NAMES[m.buddy])) || 'Buddy';
 const habitImg = (r, size = 32) => img(r?.icon || 'star', size, { alt: '' });
 
 // ------------------------------------------------------------------ pet
 
 let petTimer;
+// Things Mochi can do when tapped. Each picks a face, a move, a sound,
+// something that floats up, and a line for the speech bubble.
+const TAP_REACTIONS = [
+  { face: 'happy', anim: 'dance', sound: 'sparkle', float: 'sparkle', lines: ['Wheee!', 'Again! Again!', 'I’m doing my happy dance!'] },
+  { face: 'happy', anim: 'spin', sound: 'confetti', float: 'star', lines: ['Spinny spin!', 'Look, I can twirl!', 'Ta-da!'] },
+  { face: 'happy', anim: 'squish', sound: 'boop', float: 'heart', lines: ['Squish! That tickles!', 'Hehehe!', 'Boop!'] },
+  { face: 'happy', anim: 'bounce-big', sound: 'jump', float: 'heart', lines: ['I love you, {name}!', 'Hug time, {name}!', '{name} is my favourite!'] },
+  { face: 'sleepy', anim: 'sway', sound: 'snore', float: 'zzz', lines: ['Zzz… oh! Hello!', '*yawn* Five more minutes…', 'I was dreaming of ice cream…'] },
+  { face: 'puzzled', anim: 'wobble', sound: 'oops', float: 'sparkle', lines: ['Eep! You surprised me!', 'Whoa! Who’s there?', 'Hmm? What’s that?'] },
+  { face: 'happy', anim: 'sway', sound: 'tune', float: 'note', lines: ['La la la ♪', 'Sing with me! ♪', 'Doo-bee-doo ♪'] },
+  { face: 'happy', anim: 'squish', sound: 'sneeze', float: 'sparkle', lines: ['Ah… ah… ACHOO!', 'Achoo! Excuse me!'] },
+  { face: 'happy', anim: 'dance', sound: 'sparkle', float: 'icecream', lines: ['Is it ice cream time yet?', 'Clean week = ice cream!', 'Yum yum yum!'] },
+  { face: 'happy', anim: 'bounce-big', sound: 'jump', float: 'star', lines: ['Did you buckle up today?', 'You’re a star, {name}!', 'High five! ✋'] },
+];
+const EGG_REACTIONS = [
+  { anim: 'wobble', sound: 'boop', lines: ['Tap tap… not yet!', '*wiggle wiggle*', 'Is someone out there?'] },
+  { anim: 'squish', sound: 'tick', lines: ['Crack? No, not yet!', 'I’m getting cosy in here.', 'Soon!'] },
+];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function floatUp(room, sprite, count = 3) {
+  if (!room) return;
+  for (let i = 0; i < count; i++) {
+    const f = img(sprite, 20 + Math.floor(Math.random() * 10), { cls: 'floaty' });
+    f.style.left = (32 + Math.random() * 30) + '%';
+    f.style.bottom = (60 + Math.random() * 40) + 'px';
+    f.style.animationDelay = (i * 0.18) + 's';
+    room.append(f);
+    setTimeout(() => f.remove(), 2200);
+  }
+}
+
 function petView(app) {
   const { pet } = app.st;
-  const el = h('img', { class: 'px pet ' + (app.petAnim ? 'anim-' + app.petAnim : 'anim-bounce'), alt: `${app.st.petName}, feeling ${pet.mood}` });
-  let frame = 0;
+  const el = h('img', { class: 'px pet ' + (app.petAnim ? 'anim-' + app.petAnim : 'anim-bounce'), alt: `${app.st.petName}, feeling ${pet.mood}. Tap to play!`, role: 'button', tabindex: '0' });
+  let frame = 0, face = '', faceUntil = 0, last = -1, taps = [];
   const paint = () => {
     const blink = frame % 7 === 6;
-    el.src = drawPet({ stage: pet.stage, mood: app.petAnim === 'wobble' ? 'puzzled' : app.petAnim === 'dance' ? 'happy' : pet.mood, level: pet.level, frame, blink }).url;
+    const f = Date.now() < faceUntil ? face : app.petAnim === 'wobble' ? 'puzzled' : app.petAnim === 'dance' ? 'happy' : pet.mood;
+    el.src = drawPet({ stage: pet.stage, mood: f, level: pet.level, frame, blink: blink && f !== 'happy' }).url;
   };
   paint();
   clearInterval(petTimer);
   petTimer = setInterval(() => { if (!document.body.contains(el)) return clearInterval(petTimer); frame++; paint(); }, 650);
-  el.addEventListener('click', () => {
-    play('boop');
-    el.className = 'px pet'; void el.offsetWidth; el.className = 'px pet anim-dance';
-  });
+  const react = () => {
+    const room = el.closest('.room');
+    const bubble = room?.querySelector('.bubble');
+    const name = app.member(app.me)?.name || 'friend';
+    // Lots of quick taps earn a special celebration.
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 2500).concat(now);
+    let r;
+    if (pet.stage === 0) r = pick(EGG_REACTIONS);
+    else if (taps.length >= 5) { taps = []; r = { face: 'happy', anim: 'spin', sound: 'confetti', float: 'heart', lines: ['So many taps! I feel SO loved! 💛'] }; confetti(); }
+    else {
+      let i; do { i = Math.floor(Math.random() * TAP_REACTIONS.length); } while (i === last && TAP_REACTIONS.length > 1);
+      last = i; r = TAP_REACTIONS[i];
+    }
+    play(r.sound);
+    if (r.face) { face = r.face; faceUntil = Date.now() + 1800; }
+    el.className = 'px pet'; void el.offsetWidth; el.className = 'px pet anim-' + r.anim;
+    paint();
+    if (bubble) bubble.textContent = pick(r.lines).replace('{name}', name);
+    if (r.float) floatUp(room, r.float);
+  };
+  el.addEventListener('click', react);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); react(); } });
   if (app.petAnim) setTimeout(() => { app.petAnim = ''; }, 100);
   return el;
 }
@@ -113,6 +166,13 @@ export function home(app, screen) {
   put(screen, h('p', { class: 'center small muted section' },
     `${app.st.season.name}: ${prettyDay(app.st.season.start)} – ${prettyDay(app.st.season.end)} · `,
     h('a', { href: '#', onclick: e => { e.preventDefault(); app.go('stats'); } }, 'Stats')));
+  // Shows when this device last fetched the family's data, with a manual refresh.
+  if (app.store?.kind === 'github') {
+    const t = app.syncedAt ? new Date(app.syncedAt) : null;
+    put(screen, h('p', { class: 'center small muted' },
+      t ? `Up to date as of ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} · ` : '',
+      h('a', { href: '#', onclick: async e => { e.preventDefault(); try { await app.reload(false); toast('Up to date!'); } catch { /* toast shown */ } } }, '↻ Refresh')));
+  }
 }
 
 // ------------------------------------------------------------------ who
@@ -139,17 +199,48 @@ function personSheet(app, id) {
   const icon = oopsIcon(app);
   sheet(p.name, (body, close) => {
     put(body, 
-      h('div', { class: 'row' }, buddyImg(p, 72), h('div', {},
+      h('div', { class: 'row' }, h('div', { class: 'center' }, buddyImg(p, 72), h('div', { class: 'small' }, buddyName(p))), h('div', {},
         h('div', {}, h('b', {}, `${p.oops} Oops`), ` of ${spq} `, ...Array.from({ length: Math.min(p.oops, spq) }, () => img(icon.sprite, 20))),
         h('div', {}, img('flame', 18), ` ${p.streak}-day streak`),
         h('div', {}, img('sparkle', 18), ` ${p.sparkles} sparkles this season`),
         app.st.season.trial ? null : h('div', { class: 'small muted' }, `${p.sparkleProgress} of ${per} sparkles toward clearing an Oops`))),
+      app.me === p.id || app.isGrown() ? h('div', { class: 'row section' },
+        h('button', { class: 'btn tiny', onclick: () => { close(); buddySheet(app, p.id); } }, `✏️ Change ${app.me === p.id ? 'my' : p.name + '’s'} buddy`)) : null,
       p.questNeeded ? h('div', { class: 'banner section' }, 'Time to spin the quest wheel! ', h('button', { class: 'btn tiny yellow', onclick: () => { close(); app.go('quests'); } }, 'Go to Quests')) : null,
       p.quest ? h('div', { class: 'banner section' }, `Helper Quest: ${p.quest.text} (by ${prettyDay(p.quest.due)})`) : null,
       h('div', { class: 'big-buttons' },
         h('button', { class: 'big-btn oops', onclick: () => { close(); oopsSheet(app, id); } }, img(icon.sprite, 32), 'Oops'),
         h('button', { class: 'big-btn sparkle', onclick: () => { close(); sparkleSheet(app, id); } }, img('sparkle', 32), 'Sparkle'),
         h('button', { class: 'big-btn quests', onclick: () => { close(); app.trailFor = id; app.go('trail'); } }, img('scroll', 32), 'Trail')));
+  });
+}
+
+// Pick a buddy and give it a name. Everyone can change their own; grown-ups
+// can change anyone's.
+function buddySheet(app, id) {
+  const m = app.member(id);
+  let buddy = m.buddy, name = buddyName(m);
+  sheet(`${m.name}’s buddy`, (body, close) => {
+    const draw = () => {
+      const input = h('input', { class: 'text', value: name, maxlength: 16, oninput: e => { name = e.target.value; } });
+      put(clear(body),
+        h('div', { class: 'center' }, img(buddy, 96), h('div', {}, h('b', {}, name || BUDDY_NAMES[buddy]))),
+        h('p', { class: 'small' }, 'Pick your buddy'),
+        h('div', { class: 'pick-grid' }, BUDDIES.map(b => h('button', { class: 'pick' + (buddy === b ? ' on' : ''), onclick: () => {
+          play('boop');
+          // Switching buddy takes its name too, unless you already renamed it.
+          if (!name || name === BUDDY_NAMES[buddy]) name = BUDDY_NAMES[b];
+          buddy = b; draw();
+        } }, img(b, 44), BUDDY_NAMES[b]))),
+        h('label', { class: 'field' }, 'Buddy’s name', input),
+        h('button', { class: 'btn primary block section', onclick: async () => {
+          const nm = (input.value || '').trim() || BUDDY_NAMES[buddy];
+          if (await app.updateRow('members', id, { buddy, buddy_name: nm }, `${m.name}’s buddy is now ${nm}`)) {
+            close(); play('sparkle'); app.say(`Hi ${nm}! 👋`, 'dance'); app.render();
+          }
+        } }, 'Save'));
+    };
+    draw();
   });
 }
 
@@ -194,6 +285,7 @@ function oopsSheet(app, presetPerson) {
           if (!row) return;
           document.querySelector('.sheet-back')?.remove();
           play('oops');
+          toast(`Oops saved for ${app.name(pick.person)}`);
           const p = app.person(pick.person);
           app.say(p.questNeeded ? `Oh no! That’s ${p.oops} for ${p.name}. Time for a Helper Quest!` : `Oh no! You’ve got this, ${p.name}! 👍`, 'wobble');
           app.view = 'home';
@@ -800,16 +892,18 @@ export function settings(app, screen) {
 
 function memberRow(app, m) {
   const name = h('input', { class: 'text', value: m.name, maxlength: 24 });
+  const bname = h('input', { class: 'text', value: buddyName(m), maxlength: 16, 'aria-label': 'Buddy name' });
   const role = h('select', {}, ['adult', 'kid'].map(r => h('option', { value: r, selected: m.role === r ? true : null }, ROLE_LABEL[r])));
   let buddy = m.buddy, color = m.color;
   const pickers = h('div');
   const paint = () => put(clear(pickers), 
-    h('div', { class: 'quick' }, BUDDIES.map(b => h('button', { class: 'chip small' + (buddy === b ? ' on' : ''), onclick: () => { buddy = b; paint(); }, 'aria-label': b }, img(b, 22)))),
+    h('div', { class: 'quick' }, BUDDIES.map(b => h('button', { class: 'chip small' + (buddy === b ? ' on' : ''), onclick: () => { if (bname.value.trim() === BUDDY_NAMES[buddy]) bname.value = BUDDY_NAMES[b]; buddy = b; paint(); }, 'aria-label': b }, img(b, 22)))),
     h('div', { class: 'quick' }, COLOR_KEYS.map(c => h('button', { class: 'chip small' + (color === c ? ' on' : ''), style: { background: COLORS[c][0] }, onclick: () => { color = c; paint(); } }, c))));
   paint();
   return h('div', { class: `card bg-${m.color}` }, h('div', { class: 'row' }, buddyImg({ buddy }, 32), name, role), pickers,
+    h('label', { class: 'field' }, 'Buddy’s name', bname),
     h('button', { class: 'btn tiny primary', style: { marginTop: '6px' }, onclick: async () => {
-      if (await app.updateRow('members', m.id, { name: name.value.trim() || m.name, role: role.value, buddy, color }, `Update ${m.name}`)) { toast('Saved'); app.render(); }
+      if (await app.updateRow('members', m.id, { name: name.value.trim() || m.name, role: role.value, buddy, color, buddy_name: bname.value.trim() || BUDDY_NAMES[buddy] }, `Update ${m.name}`)) { toast('Saved'); app.render(); }
     } }, 'Save'));
 }
 

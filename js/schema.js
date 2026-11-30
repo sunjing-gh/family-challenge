@@ -3,7 +3,7 @@ import { localDay } from './dates.js';
 
 export const FILES = {
   events: { path: 'events.csv', header: ['id', 'date', 'person', 'type', 'habit', 'note', 'logged_by', 'replaces_id', 'logged_at', 'buddy'] },
-  members: { path: 'members.csv', header: ['id', 'name', 'role', 'buddy', 'color', 'sort'] },
+  members: { path: 'members.csv', header: ['id', 'name', 'role', 'buddy', 'color', 'sort', 'buddy_name'] },
   rules: { path: 'rules.csv', header: ['id', 'type', 'text', 'icon', 'owner', 'status', 'agreed_on', 'proposed_by', 'proposed_on', 'locked', 'decided_by'] },
   votes: { path: 'votes.csv', header: ['proposal_id', 'member', 'vote', 'date'] },
   settings: { path: 'settings.csv', header: ['key', 'value'] },
@@ -29,10 +29,10 @@ export const DEFAULT_SETTINGS = {
 
 export function seedData(today = localDay()) {
   const members = [
-    { id: 'sun', name: 'Sun', role: 'adult', buddy: 'bear', color: 'mint', sort: '1' },
-    { id: 'mum', name: 'Mum', role: 'adult', buddy: 'bunny', color: 'peach', sort: '2' },
-    { id: 'ruiqi', name: 'Rui Qi', role: 'kid', buddy: 'cat', color: 'lilac', sort: '3' },
-    { id: 'ruizhen', name: 'Rui Zhen', role: 'kid', buddy: 'frog', color: 'butter', sort: '4' },
+    { id: 'sun', name: 'Sun', role: 'adult', buddy: 'sunny', color: 'mint', sort: '1', buddy_name: 'Sunny' },
+    { id: 'mum', name: 'Mum', role: 'adult', buddy: 'bowbun', color: 'peach', sort: '2', buddy_name: 'Bonbon' },
+    { id: 'ruiqi', name: 'Rui Qi', role: 'kid', buddy: 'brainy', color: 'lilac', sort: '3', buddy_name: 'Pip' },
+    { id: 'ruizhen', name: 'Rui Zhen', role: 'kid', buddy: 'turtle', color: 'butter', sort: '4', buddy_name: 'Shelby' },
   ];
   const agreed = (id, type, text, icon, extra = {}) => ({
     id, type, text, icon, owner: '', status: 'agreed', agreed_on: today, proposed_by: 'sun',

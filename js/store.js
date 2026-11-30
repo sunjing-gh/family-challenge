@@ -27,6 +27,8 @@ export class GitHubStore {
   constructor({ owner, repo, token, branch }) {
     this.owner = owner; this.repo = repo; this.token = token; this.branch = branch || '';
     this.sha = {};
+    this.etag = {};   // last ETag per file, so unchanged files cost no rate limit
+    this.cached = {}; // last parsed result per file
     this.keyExpires = '';
     this.kind = 'github';
   }
@@ -38,6 +40,7 @@ export class GitHubStore {
         ...opts,
         cache: 'no-store',
         headers: {
+          ...(opts.headers || {}),
           Accept: 'application/vnd.github+json',
           Authorization: `Bearer ${this.token}`,
           'X-GitHub-Api-Version': '2022-11-28',
@@ -66,8 +69,13 @@ export class GitHubStore {
   async read(name) {
     const { path, header } = FILES[name];
     const q = this.branch ? `?ref=${encodeURIComponent(this.branch)}` : '';
-    const res = await this.api(`/repos/${this.owner}/${this.repo}/contents/${path}${q}`);
-    if (res.status === 404) { this.sha[name] = null; return { header, rows: [], missing: true }; }
+    const etag = this.etag[name];
+    const res = await this.api(`/repos/${this.owner}/${this.repo}/contents/${path}${q}`, etag && this.cached[name] ? { headers: { 'If-None-Match': etag } } : {});
+    if (res.status === 304 && this.cached[name]) {
+      const c = this.cached[name];
+      return { header: c.header, rows: c.rows.map(r => ({ ...r })) };
+    }
+    if (res.status === 404) { this.sha[name] = null; delete this.cached[name]; delete this.etag[name]; return { header, rows: [], missing: true }; }
     if (!res.ok) throw new StoreError(`Couldn't read ${path} (GitHub said ${res.status}).`, 'http', res.status);
     const json = await res.json();
     let text;
@@ -79,7 +87,10 @@ export class GitHubStore {
     }
     this.sha[name] = json.sha;
     const parsed = parseCSV(text);
-    return { header: mergeHeader(header, parsed.header), rows: parsed.rows };
+    const out = { header: mergeHeader(header, parsed.header), rows: parsed.rows };
+    const tag = res.headers.get('etag');
+    if (tag) { this.etag[name] = tag; this.cached[name] = { header: out.header, rows: out.rows.map(r => ({ ...r })) }; }
+    return out;
   }
 
   async write(name, header, rows, message) {

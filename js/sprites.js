@@ -13,6 +13,7 @@ export const PALETTE = {
   g: '#c9c6d6', G: '#8c87a3', // greys
   b: '#9fd3ff', B: '#5a9fdc', // blue
   e: '#7bc96f', E: '#3f8f45', // green
+  v: '#2f3a6b', V: '#5566a8', // navy
 };
 
 export const COLORS = {
@@ -307,6 +308,70 @@ kpkppkkkk...
 kpkpppppk...
 kkkkkkkk....
 ............`,
+  // Family buddies: original characters the family picked (Nov 2026).
+  brainy: `
+..kkkkkkkkkkkk..
+.kvvvvvvvvvvvvk.
+..kkkkvvvvkkkkY.
+....kvVVVVvk..Y.
+...kkkkkkkkkk.y.
+..kyyyyyyyyyyk..
+.kyyyyyyyyyyyyk.
+.kyywkyyyywkyyk.
+.kyykkyyyykkyyk.
+.kyrryyyyyyrryk.
+.kyyyykyykyyyyk.
+..kyyyykkyyyyk..
+...kkyyyyyykk...
+....kvvvvvvk....
+....kvVkkVvk....
+.....kk..kk.....`,
+  bowbun: `
+...kkk....kkk...
+..krrrk..krrrk..
+..krRrrkkrrRrk..
+..kkkkkrrkkkkk..
+...kwwwwwwwwk...
+..kwwwwwwwwwwk..
+.kwwwwwwwwwwwwk.
+.kwwkwwwwwwkwwk.
+.kwkwkwwwwkwkwk.
+.kwrrwwwwwwrrwk.
+.kwwwwwkkwwwwwk.
+..kwwwwwwwwwwk..
+...kkwwwwwwkk...
+.....kkkkkk.....
+....kpk..kpk....`,
+  turtle: `
+....kkkkkkkk....
+...keeeeeeeek...
+..keeeeeeeeeek..
+..kewkeeeewkek..
+..kekkeeeekkek..
+..kreeekkeeerk..
+...keeeeeeeek...
+.kkMkkkkkkkkMkk.
+kMMMkyyyyyykMMMk
+kMeMkyYyyYykMeMk
+kMMMkyyyyyykMMMk
+.kMMkyYyyYykMMk.
+..kkkkkkkkkkkk..
+..kek......kek..
+...k........k...`,
+  sunny: `
+.......oo.......
+..o....oo....o..
+...o.kkkkkk.o...
+....kyyyyyyk....
+...kyyyyyyyyk...
+oo.kywkyywkyk.oo
+oo.kykkyykkyk.oo
+...kryyyyyyrk...
+...kyykyykyyk...
+....kyykkyyk....
+..o..kkkkkk..o..
+.o.....oo.....o.
+.......oo.......`,
   // Buddies: little sidekicks, one per person.
   bear: `
 .kk......kk.
@@ -386,6 +451,17 @@ kowwoooowwok
 ...kwwwwk...
 ....kkkk....
 ............`,
+  note: `
+......kkkk..
+......kllk..
+......kkkk..
+......k.....
+......k.....
+......k.....
+..kkkkk.....
+.kllllk.....
+.kllllk.....
+..kkkk......`,
   // Toys and room bits that the family unlocks with clean weeks.
   ball: `
 ...kkkk...
@@ -442,7 +518,12 @@ kkkkkkkkkkkkkk`,
 };
 
 export const HABIT_ICONS = ['seatbelt', 'plate', 'backpack', 'tooth', 'book', 'shoe', 'bed', 'heart', 'star'];
-export const BUDDIES = ['bear', 'bunny', 'cat', 'frog', 'chick', 'fox'];
+export const BUDDIES = ['brainy', 'bowbun', 'turtle', 'sunny', 'bear', 'bunny', 'cat', 'frog', 'chick', 'fox'];
+// Starting names for each buddy. Everyone can rename their own.
+export const BUDDY_NAMES = {
+  brainy: 'Pip', bowbun: 'Bonbon', turtle: 'Shelby', sunny: 'Sunny',
+  bear: 'Bruno', bunny: 'Hop', cat: 'Miso', frog: 'Ribbit', chick: 'Peep', fox: 'Rusty',
+};
 export const TOYS = ['ball', 'plant', 'lamp', 'rug', 'kite'];
 
 // The Oops counter icon is still to be picked, so it is one setting away.
