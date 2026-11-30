@@ -462,6 +462,43 @@ kowwoooowwok
 .kllllk.....
 .kllllk.....
 ..kkkk......`,
+  // Room furniture.
+  sofa: `
+..kkkkkkkkkkkkkkkkkkkkkkkk..
+.kllllllllllllllllllllllllk.
+.klwllllllllllllllllllllllk.
+.kllllllllllllllllllllllllk.
+.kllllllllllllllllllllllllk.
+kkkkkkkkkkkkkkkkkkkkkkkkkkkk
+kLLklllllllllklllllllllkLLLk
+kLLklllllllllklllllllllkLLLk
+kLLkkkkkkkkkkkkkkkkkkkkkLLLk
+kLLLLLLLLLLLLLLLLLLLLLLLLLLk
+kkkkkkkkkkkkkkkkkkkkkkkkkkkk
+.knk....................knk.
+.kkk....................kkk.`,
+  bricks: `
+....kkkkk.....
+....kyyyk.....
+....kyYyk.....
+kkkkkkkkkkkkk.
+krrrrkkbbbbbk.
+krRrrkkbBbbbk.
+krrrrkkbbbbbk.
+kkkkkkkkkkkkk.`,
+  tower: `
+...kkkkk...
+...kyyyk...
+...kyYyk...
+..kkkkkkk..
+..kbbbbbk..
+..kbBbbbk..
+..kkkkkkk..
+..kkkkkkk..
+..krrrrrk..
+..krRrrrk..
+..krrrrrk..
+..kkkkkkk..`,
   // Toys and room bits that the family unlocks with clean weeks.
   ball: `
 ...kkkk...
@@ -617,18 +654,23 @@ export function drawPet({ stage = 1, mood = 'ok', level = 0, frame = 0, blink = 
   }
   // Face.
   const ey = Math.round(by - 1), ex1 = Math.round(cx - rx * 0.42), ex2 = Math.round(cx + rx * 0.42);
-  const eye = (x) => {
-    if (blink || mood === 'sleepy') { set(x - 1, ey, 'k'); set(x, ey, 'k'); set(x + 1, ey, 'k'); return; }
-    if (mood === 'happy') { set(x - 1, ey, 'k'); set(x, ey - 1, 'k'); set(x + 1, ey, 'k'); return; }
+  const eye = (x, right) => {
+    if (mood === 'love') { set(x - 1, ey - 1, 'R'); set(x + 1, ey - 1, 'R'); set(x - 1, ey, 'R'); set(x, ey, 'R'); set(x + 1, ey, 'R'); set(x, ey + 1, 'R'); return; }
+    if (mood === 'starry') { set(x, ey - 2, 'Y'); set(x - 1, ey - 1, 'Y'); set(x, ey - 1, 'y'); set(x + 1, ey - 1, 'Y'); set(x, ey, 'Y'); return; }
+    if (blink || mood === 'sleepy' || (mood === 'wink' && right)) { set(x - 1, ey, 'k'); set(x, ey, 'k'); set(x + 1, ey, 'k'); return; }
+    if (mood === 'happy' || mood === 'silly') { set(x - 1, ey, 'k'); set(x, ey - 1, 'k'); set(x + 1, ey, 'k'); return; }
+    if (mood === 'surprised') { for (let dy = -2; dy <= 0; dy++) { set(x, ey + dy, 'k'); set(x + 1, ey + dy, 'k'); } set(x, ey - 2, 'w'); return; }
     set(x, ey - 1, 'k'); set(x, ey, 'k'); set(x + 1, ey - 1, 'k'); set(x + 1, ey, 'k');
     set(x, ey - 1, 'w');
   };
-  eye(ex1); eye(ex2 - 1);
+  eye(ex1, false); eye(ex2 - 1, true);
   // Blush.
   set(ex1 - 2, ey + 2, 'r'); set(ex1 - 1, ey + 2, 'r'); set(ex2 + 1, ey + 2, 'r'); set(ex2 + 2, ey + 2, 'r');
   // Mouth.
   const my = ey + 3;
-  if (mood === 'happy') { set(14, my, 'k'); set(15, my + 1, 'R'); set(16, my + 1, 'R'); set(17, my, 'k'); set(15, my, 'k'); set(16, my, 'k'); }
+  if (mood === 'surprised') { set(15, my, 'k'); set(16, my, 'k'); set(14, my + 1, 'k'); set(15, my + 1, 'R'); set(16, my + 1, 'R'); set(17, my + 1, 'k'); set(15, my + 2, 'k'); set(16, my + 2, 'k'); }
+  else if (mood === 'silly') { set(14, my, 'k'); set(15, my, 'k'); set(16, my, 'k'); set(17, my, 'k'); set(16, my + 1, 'R'); set(17, my + 1, 'R'); set(16, my + 2, 'k'); set(17, my + 2, 'k'); }
+  else if (mood === 'happy' || mood === 'love' || mood === 'starry' || mood === 'wink') { set(14, my, 'k'); set(15, my + 1, 'R'); set(16, my + 1, 'R'); set(17, my, 'k'); set(15, my, 'k'); set(16, my, 'k'); }
   else if (mood === 'puzzled') { set(15, my + 1, 'k'); set(16, my, 'k'); set(17, my + 1, 'k'); }
   else if (mood === 'sleepy') { set(15, my, 'k'); set(16, my, 'k'); }
   else { set(14, my, 'k'); set(15, my + 1, 'k'); set(16, my + 1, 'k'); set(17, my, 'k'); }
