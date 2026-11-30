@@ -22,21 +22,73 @@ const habitImg = (r, size = 32) => img(r?.icon || 'star', size, { alt: '' });
 // ------------------------------------------------------------------ pet
 
 let petTimer;
+// Things Mochi can do when tapped. Each picks a face, a move, a sound,
+// something that floats up, and a line for the speech bubble.
+const TAP_REACTIONS = [
+  { face: 'happy', anim: 'dance', sound: 'sparkle', float: 'sparkle', lines: ['Wheee!', 'Again! Again!', 'I’m doing my happy dance!'] },
+  { face: 'happy', anim: 'spin', sound: 'confetti', float: 'star', lines: ['Spinny spin!', 'Look, I can twirl!', 'Ta-da!'] },
+  { face: 'happy', anim: 'squish', sound: 'boop', float: 'heart', lines: ['Squish! That tickles!', 'Hehehe!', 'Boop!'] },
+  { face: 'happy', anim: 'bounce-big', sound: 'jump', float: 'heart', lines: ['I love you, {name}!', 'Hug time, {name}!', '{name} is my favourite!'] },
+  { face: 'sleepy', anim: 'sway', sound: 'snore', float: 'zzz', lines: ['Zzz… oh! Hello!', '*yawn* Five more minutes…', 'I was dreaming of ice cream…'] },
+  { face: 'puzzled', anim: 'wobble', sound: 'oops', float: 'sparkle', lines: ['Eep! You surprised me!', 'Whoa! Who’s there?', 'Hmm? What’s that?'] },
+  { face: 'happy', anim: 'sway', sound: 'tune', float: 'note', lines: ['La la la ♪', 'Sing with me! ♪', 'Doo-bee-doo ♪'] },
+  { face: 'happy', anim: 'squish', sound: 'sneeze', float: 'sparkle', lines: ['Ah… ah… ACHOO!', 'Achoo! Excuse me!'] },
+  { face: 'happy', anim: 'dance', sound: 'sparkle', float: 'icecream', lines: ['Is it ice cream time yet?', 'Clean week = ice cream!', 'Yum yum yum!'] },
+  { face: 'happy', anim: 'bounce-big', sound: 'jump', float: 'star', lines: ['Did you buckle up today?', 'You’re a star, {name}!', 'High five! ✋'] },
+];
+const EGG_REACTIONS = [
+  { anim: 'wobble', sound: 'boop', lines: ['Tap tap… not yet!', '*wiggle wiggle*', 'Is someone out there?'] },
+  { anim: 'squish', sound: 'tick', lines: ['Crack? No, not yet!', 'I’m getting cosy in here.', 'Soon!'] },
+];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function floatUp(room, sprite, count = 3) {
+  if (!room) return;
+  for (let i = 0; i < count; i++) {
+    const f = img(sprite, 20 + Math.floor(Math.random() * 10), { cls: 'floaty' });
+    f.style.left = (32 + Math.random() * 30) + '%';
+    f.style.bottom = (60 + Math.random() * 40) + 'px';
+    f.style.animationDelay = (i * 0.18) + 's';
+    room.append(f);
+    setTimeout(() => f.remove(), 2200);
+  }
+}
+
 function petView(app) {
   const { pet } = app.st;
-  const el = h('img', { class: 'px pet ' + (app.petAnim ? 'anim-' + app.petAnim : 'anim-bounce'), alt: `${app.st.petName}, feeling ${pet.mood}` });
-  let frame = 0;
+  const el = h('img', { class: 'px pet ' + (app.petAnim ? 'anim-' + app.petAnim : 'anim-bounce'), alt: `${app.st.petName}, feeling ${pet.mood}. Tap to play!`, role: 'button', tabindex: '0' });
+  let frame = 0, face = '', faceUntil = 0, last = -1, taps = [];
   const paint = () => {
     const blink = frame % 7 === 6;
-    el.src = drawPet({ stage: pet.stage, mood: app.petAnim === 'wobble' ? 'puzzled' : app.petAnim === 'dance' ? 'happy' : pet.mood, level: pet.level, frame, blink }).url;
+    const f = Date.now() < faceUntil ? face : app.petAnim === 'wobble' ? 'puzzled' : app.petAnim === 'dance' ? 'happy' : pet.mood;
+    el.src = drawPet({ stage: pet.stage, mood: f, level: pet.level, frame, blink: blink && f !== 'happy' }).url;
   };
   paint();
   clearInterval(petTimer);
   petTimer = setInterval(() => { if (!document.body.contains(el)) return clearInterval(petTimer); frame++; paint(); }, 650);
-  el.addEventListener('click', () => {
-    play('boop');
-    el.className = 'px pet'; void el.offsetWidth; el.className = 'px pet anim-dance';
-  });
+  const react = () => {
+    const room = el.closest('.room');
+    const bubble = room?.querySelector('.bubble');
+    const name = app.member(app.me)?.name || 'friend';
+    // Lots of quick taps earn a special celebration.
+    const now = Date.now();
+    taps = taps.filter(t => now - t < 2500).concat(now);
+    let r;
+    if (pet.stage === 0) r = pick(EGG_REACTIONS);
+    else if (taps.length >= 5) { taps = []; r = { face: 'happy', anim: 'spin', sound: 'confetti', float: 'heart', lines: ['So many taps! I feel SO loved! 💛'] }; confetti(); }
+    else {
+      let i; do { i = Math.floor(Math.random() * TAP_REACTIONS.length); } while (i === last && TAP_REACTIONS.length > 1);
+      last = i; r = TAP_REACTIONS[i];
+    }
+    play(r.sound);
+    if (r.face) { face = r.face; faceUntil = Date.now() + 1800; }
+    el.className = 'px pet'; void el.offsetWidth; el.className = 'px pet anim-' + r.anim;
+    paint();
+    if (bubble) bubble.textContent = pick(r.lines).replace('{name}', name);
+    if (r.float) floatUp(room, r.float);
+  };
+  el.addEventListener('click', react);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); react(); } });
   if (app.petAnim) setTimeout(() => { app.petAnim = ''; }, 100);
   return el;
 }
@@ -114,6 +166,13 @@ export function home(app, screen) {
   put(screen, h('p', { class: 'center small muted section' },
     `${app.st.season.name}: ${prettyDay(app.st.season.start)} – ${prettyDay(app.st.season.end)} · `,
     h('a', { href: '#', onclick: e => { e.preventDefault(); app.go('stats'); } }, 'Stats')));
+  // Shows when this device last fetched the family's data, with a manual refresh.
+  if (app.store?.kind === 'github') {
+    const t = app.syncedAt ? new Date(app.syncedAt) : null;
+    put(screen, h('p', { class: 'center small muted' },
+      t ? `Up to date as of ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} · ` : '',
+      h('a', { href: '#', onclick: async e => { e.preventDefault(); try { await app.reload(false); toast('Up to date!'); } catch { /* toast shown */ } } }, '↻ Refresh')));
+  }
 }
 
 // ------------------------------------------------------------------ who
@@ -226,6 +285,7 @@ function oopsSheet(app, presetPerson) {
           if (!row) return;
           document.querySelector('.sheet-back')?.remove();
           play('oops');
+          toast(`Oops saved for ${app.name(pick.person)}`);
           const p = app.person(pick.person);
           app.say(p.questNeeded ? `Oh no! That’s ${p.oops} for ${p.name}. Time for a Helper Quest!` : `Oh no! You’ve got this, ${p.name}! 👍`, 'wobble');
           app.view = 'home';
