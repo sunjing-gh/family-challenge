@@ -13,6 +13,7 @@ export const PALETTE = {
   g: '#c9c6d6', G: '#8c87a3', // greys
   b: '#9fd3ff', B: '#5a9fdc', // blue
   e: '#7bc96f', E: '#3f8f45', // green
+  v: '#2f3a6b', V: '#5566a8', // navy
 };
 
 export const COLORS = {
@@ -309,22 +310,22 @@ kkkkkkkk....
 ............`,
   // Family buddies: original characters the family picked (Nov 2026).
   brainy: `
-.......yy.......
-......yYYy......
-.......yy.......
-........k.......
-.....kkkkkk.....
-...kkllllllkk...
-..kllllllllllk..
-.klkkkllllkkklk.
-.klkbkkkkkkbklk.
-.klkkkllllkkklk.
-.kllllllllllllk.
-.klrllkllkllrlk.
-..kllllkkllllk..
-...kkllllllkk...
-.....kkkkkk.....
-....kLk..kLk....`,
+..kkkkkkkkkkkk..
+.kvvvvvvvvvvvvk.
+..kkkkvvvvkkkkY.
+....kvVVVVvk..Y.
+...kkkkkkkkkk.y.
+..kyyyyyyyyyyk..
+.kyyyyyyyyyyyyk.
+.kyywkyyyywkyyk.
+.kyykkyyyykkyyk.
+.kyrryyyyyyrryk.
+.kyyyykyykyyyyk.
+..kyyyykkyyyyk..
+...kkyyyyyykk...
+....kvvvvvvk....
+....kvVkkVvk....
+.....kk..kk.....`,
   bowbun: `
 ...kkk....kkk...
 ..krrrk..krrrk..

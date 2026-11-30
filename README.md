@@ -17,7 +17,7 @@ through the GitHub API. No Firebase, no server.
   Optional note and time. Anyone can log; only grown-ups (family PIN) can edit or remove.
   The person can say "I don't think so" and someone else keeps it or drops it.
 - **Buddies:** each person picks a little pixel buddy and names it: Sunny the sun, Bonbon with
-  her bow, Pip the clever star-antenna buddy, and Shelby the turtle, plus a few extras. Tap your
+  her bow, Pip, a clever yellow buddy in a graduation cap, and Shelby the turtle, plus a few extras. Tap your
   own buddy on Home → Change my buddy. Grown-ups can change anyone's.
 
   ![The four family buddies](docs/screenshots/buddies.png)
