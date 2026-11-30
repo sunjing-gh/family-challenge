@@ -426,18 +426,21 @@ kmmmmmmmmmmk
 ...kk..kk...
 ............`,
   chick: `
-............
-....kkkk....
-...kyyyyk...
-..kyyyyyyk..
-..kykyykyk..
-.okyyyyyyk..
-ooyyyyyyyk..
-.okyyyyyyyk.
-..kyyyyyyyk.
-...kyyyyyk..
-....kokok...
-....kk.kk...`,
+.......kk.......
+......kyk.......
+....kkkkykkk....
+...kyyyyyyyyk...
+..kyyyyyyyyyyk..
+..kyykyyyykyyk..
+..kyykyyyykyyk..
+..kpyyyooyyypk..
+.kyyyyyyyyyyyyk.
+kYYkyyyyyyyykYYk
+kYYkyyyyyyyykYYk
+.kkyyyyyyyyyykk.
+..kyyyyyyyyyyk..
+...kkkkkkkkkk...
+.....oo..oo.....`,
   fox: `
 k.........k.
 kok......kok
@@ -451,6 +454,38 @@ kowwoooowwok
 ...kwwwwk...
 ....kkkk....
 ............`,
+  cow: `
+...kk......kk...
+...kck....kck...
+..kkkkkkkkkkkk..
+kkkwwwwkkkwwwkkk
+krrwwwkkkkwwwrrk
+kkkwwwwkkwwwwkkk
+..kwwkwwwwkwwk..
+..kwwkwwwwkwwk..
+..kpwwwwwwwwpk..
+..krrrrrrrrrrk..
+..krRrrrrrRrrk..
+...krrrrrrrrk...
+..kkkkkkkkkkkk..
+.kwwkkwwwwwwwwk.
+.kwwwwwwwkkwwwk.
+..kkk.kkkk.kkk..`,
+  dog: `
+....kkkkkkkk....
+.kkkcccnnccckkk.
+kNNkcccnnccckNNk
+kNNkckcccckckNNk
+kNNkckcccckckNNk
+kNNkpcckkccpkNNk
+.kNkcckrrkcckNk.
+...kkcccccckk...
+....kRRYYRRk....
+...knnnccnnnk...
+..knnnccccnnnk..
+..knnnccccnnnkk.
+..knccknnkccnk..
+...kkk.kk.kkk...`,
   note: `
 ......kkkk..
 ......kllk..
@@ -555,10 +590,10 @@ kkkkkkkkkkkkkk`,
 };
 
 export const HABIT_ICONS = ['seatbelt', 'plate', 'backpack', 'tooth', 'book', 'shoe', 'bed', 'heart', 'star'];
-export const BUDDIES = ['brainy', 'bowbun', 'turtle', 'sunny', 'bear', 'bunny', 'cat', 'frog', 'chick', 'fox'];
+export const BUDDIES = ['dog', 'cow', 'chick', 'turtle', 'brainy', 'bowbun', 'sunny', 'bear', 'bunny', 'cat', 'frog', 'fox'];
 // Starting names for each buddy. Everyone can rename their own.
 export const BUDDY_NAMES = {
-  brainy: 'Pip', bowbun: 'Bonbon', turtle: 'Shelby', sunny: 'Sunny',
+  dog: 'Biscuit', cow: 'Moomoo', brainy: 'Pip', bowbun: 'Bonbon', turtle: 'Shelby', sunny: 'Sunny',
   bear: 'Bruno', bunny: 'Hop', cat: 'Miso', frog: 'Ribbit', chick: 'Peep', fox: 'Rusty',
 };
 export const TOYS = ['ball', 'plant', 'lamp', 'rug', 'kite'];

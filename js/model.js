@@ -189,6 +189,34 @@ export function familyStreak(events, memberIds, seasonList, settings, today) {
   return { earned, given, owed: Math.max(0, earned - given), cleanNow, earnedDays };
 }
 
+// ---------------------------------------------------------------- summary
+
+// One person's season at a glance, for the end-of-season summary: every Oops
+// and Sparkle with its note, quests done, earn-backs and best clean streak.
+export function seasonSummary(personId, events, season, settings, today) {
+  const startN = dayNum(season.start);
+  const endN = Math.min(dayNum(season.end), dayNum(today));
+  const inSeason = e => { const d = dayNum(dayOf(e.date)); return d >= startN && d <= endN; };
+  const ev = live(events).filter(inSeason);
+  const oops = ev.filter(e => e.type === 'oops' && e.person === personId);
+  const byHabit = {};
+  for (const e of oops) byHabit[e.habit] = (byHabit[e.habit] || 0) + 1;
+  const sparkles = ev.filter(e => e.type === 'sparkle' && e.person === personId);
+  const given = ev.filter(e => e.type === 'sparkle' && e.logged_by === personId && e.person !== personId);
+  const quests = ev.filter(e => e.type === 'quest_done' && e.person === personId);
+  const helped = ev.filter(e => e.type === 'quest_done' && e.buddy === personId);
+  // Longest run of whole days with no Oops, inside the season so far.
+  const oopsDays = [...new Set(oops.map(e => dayNum(dayOf(e.date))))].sort((a, b) => a - b);
+  const lastFull = dayNum(season.end) < dayNum(today) ? dayNum(season.end) : dayNum(today) - 1;
+  let best = 0, prev = startN - 1;
+  for (const d of [...oopsDays, lastFull + 1]) { best = Math.max(best, d - prev - 1); prev = d; }
+  const st = personSeason(personId, events, season, settings, today);
+  return {
+    person: personId, oops, byHabit, sparkles, given, quests, helped,
+    earnbacks: st.earnbacks, oopsLeft: st.oops, bestStreak: Math.max(0, best),
+  };
+}
+
 // ---------------------------------------------------------------- pet
 
 export const STAGES = ['egg', 'baby', 'toddler', 'kid', 'super'];
@@ -244,7 +272,7 @@ export function weeklyTrend(events, habits, settings, today, maxWeeks = 12) {
   return { weeks: shown, series };
 }
 
-// ---------------------------------------------------------------- council
+// ---------------------------------------------------------------- old council
 
 // Works out where a proposal stands. Votes are replayed in time order and the
 // first decisive moment sticks. A grown-up decision (status set in the file)
@@ -279,8 +307,14 @@ function tally(p, votes, members) {
   return count(latest);
 }
 
+// Grown-ups now add and edit rules directly, so there is no more voting.
+// Suggestions from the old Family Council still count if the votes already
+// passed them; any others become "ideas" a grown-up can add or clear.
 export function withStatus(rules, votes, members, settings, today) {
-  return rules.map(r => ({ ...r, ...proposalStatus(r, votes, members, settings, today) }));
+  return rules.map(r => {
+    const s = proposalStatus(r, votes, members, settings, today);
+    return { ...r, ...s, status: ['open', 'council', 'expired'].includes(s.status) ? 'idea' : s.status };
+  });
 }
 
 export const activeHabits = rules => rules.filter(r => r.type === 'habit' && r.status === 'agreed');

@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS = {
   trial_start: '',          // filled in on setup day
   trial_days: '7',
   season1_end: '2026-12-31',
-  season_days: '91',        // later seasons: about 3 months (guess, change by Family Council)
+  season_days: '91',        // later seasons: about 3 months (guess, grown-ups can change it)
   strikes_per_quest: '3',
   streak_days: '7',
   sparkles_per_earnback: '5',
@@ -25,13 +25,18 @@ export const DEFAULT_SETTINGS = {
   pin_hash: '',
   pin_salt: '',
   key_expires: '',
+  buddies_v2: '1',         // set once the Nov 2026 buddy switch has run
 };
+
+// Buddies the family picked in Nov 2026. Families set up before then are
+// switched over once (see app.js); anyone can change theirs again after.
+export const BUDDY_SWITCH = { key: 'buddies_v2', to: { sun: ['dog', 'Biscuit'], mum: ['cow', 'Moomoo'], ruiqi: ['chick', 'Peep'], ruizhen: ['turtle', 'Shelby'] } };
 
 export function seedData(today = localDay()) {
   const members = [
-    { id: 'sun', name: 'Sun', role: 'adult', buddy: 'sunny', color: 'mint', sort: '1', buddy_name: 'Sunny' },
-    { id: 'mum', name: 'Mum', role: 'adult', buddy: 'bowbun', color: 'peach', sort: '2', buddy_name: 'Bonbon' },
-    { id: 'ruiqi', name: 'Rui Qi', role: 'kid', buddy: 'brainy', color: 'lilac', sort: '3', buddy_name: 'Pip' },
+    { id: 'sun', name: 'Sun', role: 'adult', buddy: 'dog', color: 'mint', sort: '1', buddy_name: 'Biscuit' },
+    { id: 'mum', name: 'Mum', role: 'adult', buddy: 'cow', color: 'peach', sort: '2', buddy_name: 'Moomoo' },
+    { id: 'ruiqi', name: 'Rui Qi', role: 'kid', buddy: 'chick', color: 'lilac', sort: '3', buddy_name: 'Peep' },
     { id: 'ruizhen', name: 'Rui Zhen', role: 'kid', buddy: 'turtle', color: 'butter', sort: '4', buddy_name: 'Shelby' },
   ];
   const agreed = (id, type, text, icon, extra = {}) => ({
@@ -39,8 +44,8 @@ export function seedData(today = localDay()) {
     proposed_on: today, locked: '', decided_by: 'sun', ...extra,
   });
   const quest = (id, owner, text) => ({
-    id, type: 'quest', text, icon: 'broom', owner, status: 'proposed', agreed_on: '',
-    proposed_by: 'sun', proposed_on: today, locked: '', decided_by: '',
+    id, type: 'quest', text, icon: 'broom', owner, status: 'agreed', agreed_on: today,
+    proposed_by: 'sun', proposed_on: today, locked: '', decided_by: 'sun',
   });
   const rules = [
     agreed('h-seatbelt', 'habit', 'Click in before we go', 'seatbelt', { locked: '1' }),
@@ -49,8 +54,7 @@ export function seedData(today = localDay()) {
     agreed('r-reminder', 'rule', 'One gentle reminder comes before an Oops.', 'bell'),
     agreed('r-grownups', 'rule', 'Only grown-ups can change or remove an Oops.', 'lock'),
     agreed('w-icecream', 'reward', 'A whole clean family week = ice cream for everyone!', 'icecream'),
-    // Example quest lists from the spec. They are guesses, so they start as
-    // proposals for the first Family Council to vote on.
+    // Example quest lists from the spec (guesses). Grown-ups edit them on the Rules page.
     quest('q-rz-1', 'ruizhen', 'Match all the socks in the laundry basket'),
     quest('q-rz-2', 'ruizhen', 'Set and clear the table for one dinner'),
     quest('q-rz-3', 'ruizhen', 'Tidy the shoe area'),

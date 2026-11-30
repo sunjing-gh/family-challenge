@@ -286,3 +286,16 @@ table.data td.n { text-align: right; font-variant-numeric: tabular-nums; }
 code { background: var(--screen-2); padding: 1px 5px; border-radius: 4px; font-size: 15px; word-break: break-all; }
 ol.steps { padding-left: 22px; } ol.steps li { margin: 6px 0; }
 a { color: var(--lilac-d); }
+
+/* music toggle, rules and season summary */
+.chip.dim { opacity: .5; }
+.quest-owner { border-top: 2px dotted var(--mint-d, #7cc4a4); margin-top: 8px; padding-top: 6px; }
+.quest-owner:first-of-type { border-top: 0; }
+.quest-line { padding: 3px 0; }
+.stat-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+.stat { font-size: 13px; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 4px 2px; text-align: center; line-height: 1.1; }
+.stat b { font-size: 20px; }
+.sum-group { margin: 4px 0; }
+.sum-group summary { cursor: pointer; padding: 4px 0; }
+.sum-group ul { margin: 4px 0 6px; padding-left: 20px; }
+h4 { margin: 8px 0 2px; }
