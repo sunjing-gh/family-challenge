@@ -1,6 +1,6 @@
 // Getting a device connected: first-time GitHub setup, the demo, and the
 // PIN-locked QR code that sets up the other phones and the tablet.
-import { h, clear, toast, askPin, sheet } from './ui.js';
+import { h, clear, toast, askPin, sheet, put } from './ui.js';
 import { GitHubStore, LocalStore } from './store.js';
 import { FILES, seedData } from './schema.js';
 import { hashPin, lockWithPin, unlockWithPin, checkPin } from './crypto.js';
@@ -16,7 +16,7 @@ const petImg = (stage = 1, mood = 'happy') => h('img', { class: 'px anim-bounce'
 export function welcome(app, screen, boot) {
   document.getElementById('nav').innerHTML = '';
   document.getElementById('top').innerHTML = '';
-  clear(screen).append(
+  put(clear(screen), 
     h('div', { class: 'center' }, petImg(0), h('h2', {}, 'Hello, family!'),
       h('p', {}, 'This device is not set up yet.')),
     h('div', { class: 'stack section' },
@@ -51,7 +51,7 @@ export function connectForm(app, screen, boot) {
       go.disabled = false; status.textContent = e.message;
     }
   } }, 'Connect');
-  clear(screen).append(
+  put(clear(screen), 
     h('h2', {}, 'Connect the data repo'),
     h('ol', { class: 'steps small' },
       h('li', {}, 'On GitHub, create a ', h('b', {}, 'private'), ' repo, for example ', h('code', {}, 'Family-challenge-data'), '. It can be empty.'),
@@ -67,7 +67,7 @@ export function connectForm(app, screen, boot) {
 // Empty data repo: choose the family PIN and write the starter files.
 export function startFresh(app, screen, boot) {
   document.getElementById('nav').innerHTML = '';
-  clear(screen).append(
+  put(clear(screen), 
     h('div', { class: 'center' }, petImg(0), h('h2', {}, 'A brand-new egg!'),
       h('p', {}, 'The data repo is empty. Let’s write the starter files: the four of you, the three habits, and the example quests to vote on.')),
     h('button', { class: 'btn primary block section', onclick: async () => {
@@ -87,7 +87,7 @@ export function startFresh(app, screen, boot) {
 }
 
 export function choosePin(app, screen, boot) {
-  clear(screen).append(h('h2', {}, 'Choose a family PIN'),
+  put(clear(screen), h('h2', {}, 'Choose a family PIN'),
     h('p', {}, 'Grown-ups use it to change Oops, run settings and set up new devices.'),
     h('button', { class: 'btn primary block', onclick: async () => {
       const pin = await newPin();
@@ -121,7 +121,7 @@ export async function addDevice(app) {
   sheet('Scan me on the new device', (body, close) => {
     const count = h('b', {}, String(QR_SECONDS));
     const box = h('div', { class: 'qr', html: qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) });
-    body.append(
+    put(body, 
       h('div', { class: 'center' }, box,
         h('p', {}, 'Open the camera on the new phone or tablet and point it here. It will ask for the family PIN.'),
         h('p', { class: 'small muted' }, 'This code disappears in ', count, ' seconds. Without the PIN it is useless.'),
@@ -153,7 +153,7 @@ export function fromQR(app, screen, blob, boot) {
     toast('Mochi says hello! 👋');
     boot();
   };
-  clear(screen).append(h('div', { class: 'center' }, petImg(1, 'happy'), h('h2', {}, 'Joining the family'),
+  put(clear(screen), h('div', { class: 'center' }, petImg(1, 'happy'), h('h2', {}, 'Joining the family'),
     h('p', {}, 'A grown-up types the family PIN to finish setting up this device.'),
     h('button', { class: 'btn primary', onclick: unlock }, 'Enter PIN'), status));
   unlock();

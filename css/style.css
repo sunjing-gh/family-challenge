@@ -223,6 +223,8 @@ label.field { display: block; font-size: 15px; margin-top: 10px; }
 .vote-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .vote-row .btn { min-width: 64px; }
 .vote-row .btn.on { background: var(--butter); outline: 3px solid var(--butter-d); }
+.rule-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 2px dotted #eadbb0; }
+.rule-row:last-child { border-bottom: 0; }
 .compact-prop { border-top: 2px dotted var(--lilac-d); margin-top: 8px; padding-top: 8px; }
 .tag { display: inline-block; border: 2px solid var(--ink); border-radius: 8px; padding: 0 6px; font-size: 13px; background: #fff; }
 .tag.lock { background: var(--butter); }

@@ -123,3 +123,16 @@ test('buildState on seed data', () => {
   assert.equal(st.petName, 'Mochi');
   assert.equal(weekStart('2026-12-02'), '2026-11-30');
 });
+
+test('habits can be just for some people', async () => {
+  const { habitsFor, habitPeople } = await import('../js/model.js');
+  const rules = [
+    { id: 'a', type: 'habit', status: 'agreed', owner: '' },
+    { id: 'b', type: 'habit', status: 'agreed', owner: 'ruizhen' },
+    { id: 'c', type: 'habit', status: 'agreed', owner: 'ruiqi ruizhen' },
+    { id: 'd', type: 'habit', status: 'open', owner: 'ruizhen' },
+  ];
+  assert.deepEqual(habitsFor(rules, 'ruizhen').map(r => r.id), ['a', 'b', 'c']);
+  assert.deepEqual(habitsFor(rules, 'sun').map(r => r.id), ['a']);
+  assert.deepEqual(habitPeople({ owner: 'ruiqi, ruizhen' }), ['ruiqi', 'ruizhen']);
+});

@@ -4,7 +4,7 @@ import { localDay, localMoment } from './dates.js';
 import { FILES, seedData } from './schema.js';
 import { GitHubStore, LocalStore } from './store.js';
 import { checkPin, hashPin } from './crypto.js';
-import { h, clear, toast, askPin } from './ui.js';
+import { h, clear, toast, askPin, put } from './ui.js';
 import { drawPet } from './sprites.js';
 import { play, isMuted, setMuted } from './sound.js';
 import * as views from './views.js';
@@ -191,7 +191,7 @@ async function boot() {
     app.render();
     startRefresh();
   } catch (e) {
-    clear(screen).append(
+    put(clear(screen), 
       h('h2', {}, 'Mochi is having trouble'),
       h('p', {}, e.message || String(e)),
       h('div', { class: 'row' },
