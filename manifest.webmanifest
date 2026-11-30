@@ -1,0 +1,9 @@
+{
+  "name": "Family Challenge",
+  "short_name": "Family",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#cdb4f6",
+  "theme_color": "#cdb4f6",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
