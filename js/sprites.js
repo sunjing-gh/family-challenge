@@ -307,6 +307,70 @@ kpkppkkkk...
 kpkpppppk...
 kkkkkkkk....
 ............`,
+  // Family buddies: original characters the family picked (Nov 2026).
+  brainy: `
+.......yy.......
+......yYYy......
+.......yy.......
+........k.......
+.....kkkkkk.....
+...kkllllllkk...
+..kllllllllllk..
+.klkkkllllkkklk.
+.klkbkkkkkkbklk.
+.klkkkllllkkklk.
+.kllllllllllllk.
+.klrllkllkllrlk.
+..kllllkkllllk..
+...kkllllllkk...
+.....kkkkkk.....
+....kLk..kLk....`,
+  bowbun: `
+...kkk....kkk...
+..krrrk..krrrk..
+..krRrrkkrrRrk..
+..kkkkkrrkkkkk..
+...kwwwwwwwwk...
+..kwwwwwwwwwwk..
+.kwwwwwwwwwwwwk.
+.kwwkwwwwwwkwwk.
+.kwkwkwwwwkwkwk.
+.kwrrwwwwwwrrwk.
+.kwwwwwkkwwwwwk.
+..kwwwwwwwwwwk..
+...kkwwwwwwkk...
+.....kkkkkk.....
+....kpk..kpk....`,
+  turtle: `
+....kkkkkkkk....
+...keeeeeeeek...
+..keeeeeeeeeek..
+..kewkeeeewkek..
+..kekkeeeekkek..
+..kreeekkeeerk..
+...keeeeeeeek...
+.kkMkkkkkkkkMkk.
+kMMMkyyyyyykMMMk
+kMeMkyYyyYykMeMk
+kMMMkyyyyyykMMMk
+.kMMkyYyyYykMMk.
+..kkkkkkkkkkkk..
+..kek......kek..
+...k........k...`,
+  sunny: `
+.......oo.......
+..o....oo....o..
+...o.kkkkkk.o...
+....kyyyyyyk....
+...kyyyyyyyyk...
+oo.kywkyywkyk.oo
+oo.kykkyykkyk.oo
+...kryyyyyyrk...
+...kyykyykyyk...
+....kyykkyyk....
+..o..kkkkkk..o..
+.o.....oo.....o.
+.......oo.......`,
   // Buddies: little sidekicks, one per person.
   bear: `
 .kk......kk.
@@ -442,7 +506,12 @@ kkkkkkkkkkkkkk`,
 };
 
 export const HABIT_ICONS = ['seatbelt', 'plate', 'backpack', 'tooth', 'book', 'shoe', 'bed', 'heart', 'star'];
-export const BUDDIES = ['bear', 'bunny', 'cat', 'frog', 'chick', 'fox'];
+export const BUDDIES = ['brainy', 'bowbun', 'turtle', 'sunny', 'bear', 'bunny', 'cat', 'frog', 'chick', 'fox'];
+// Starting names for each buddy. Everyone can rename their own.
+export const BUDDY_NAMES = {
+  brainy: 'Pip', bowbun: 'Bonbon', turtle: 'Shelby', sunny: 'Sunny',
+  bear: 'Bruno', bunny: 'Hop', cat: 'Miso', frog: 'Ribbit', chick: 'Peep', fox: 'Rusty',
+};
 export const TOYS = ['ball', 'plant', 'lamp', 'rug', 'kite'];
 
 // The Oops counter icon is still to be picked, so it is one setting away.

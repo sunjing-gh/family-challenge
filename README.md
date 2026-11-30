@@ -16,6 +16,11 @@ through the GitHub API. No Firebase, no server.
 - **Oops:** pick the person, pick the habit, confirm the one gentle reminder came first.
   Optional note and time. Anyone can log; only grown-ups (family PIN) can edit or remove.
   The person can say "I don't think so" and someone else keeps it or drops it.
+- **Buddies:** each person picks a little pixel buddy and names it: Sunny the sun, Bonbon with
+  her bow, Pip the clever star-antenna buddy, and Shelby the turtle, plus a few extras. Tap your
+  own buddy on Home → Change my buddy. Grown-ups can change anyone's.
+
+  ![The four family buddies](docs/screenshots/buddies.png)
 - **Personal habits:** a habit can be for everyone or just for some people (say, only Rui
   Zhen). When you log an Oops, you only see that person's habits. Suggestions name who a habit
   is for, and grown-ups can change it later on the Rules page (👥 Who?). Each person has at

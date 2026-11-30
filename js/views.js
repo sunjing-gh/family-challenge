@@ -1,7 +1,7 @@
 // The screens: Home, Quests, Family Council, Trail, Stats and Settings,
 // plus the sheets for logging an Oops or a Sparkle.
 import { h, clear, toast, sheet, confetti, put } from './ui.js';
-import { img, drawPet, HABIT_ICONS, BUDDIES, TOYS, OOPS_ICONS, COLORS, sprite } from './sprites.js';
+import { img, drawPet, HABIT_ICONS, BUDDIES, BUDDY_NAMES, TOYS, OOPS_ICONS, COLORS, sprite } from './sprites.js';
 import { play } from './sound.js';
 import { prettyDay, prettyMoment, shortDay, dayOf, addDays, dayNum, localMoment } from './dates.js';
 import { personSeason, questList, wheelQuests, weeklyTrend, habitsFor, habitPeople, MAX_HABITS_EACH } from './model.js';
@@ -16,6 +16,7 @@ const VOTE_FACE = { up: '👍', talk: '🤔', down: '👎' };
 
 const oopsIcon = app => OOPS_ICONS[app.st.settings.oops_icon] || OOPS_ICONS.cloud;
 const buddyImg = (m, size = 40) => img(m.buddy || 'bear', size, { alt: '' });
+export const buddyName = m => (m && (m.buddy_name || BUDDY_NAMES[m.buddy])) || 'Buddy';
 const habitImg = (r, size = 32) => img(r?.icon || 'star', size, { alt: '' });
 
 // ------------------------------------------------------------------ pet
@@ -139,17 +140,48 @@ function personSheet(app, id) {
   const icon = oopsIcon(app);
   sheet(p.name, (body, close) => {
     put(body, 
-      h('div', { class: 'row' }, buddyImg(p, 72), h('div', {},
+      h('div', { class: 'row' }, h('div', { class: 'center' }, buddyImg(p, 72), h('div', { class: 'small' }, buddyName(p))), h('div', {},
         h('div', {}, h('b', {}, `${p.oops} Oops`), ` of ${spq} `, ...Array.from({ length: Math.min(p.oops, spq) }, () => img(icon.sprite, 20))),
         h('div', {}, img('flame', 18), ` ${p.streak}-day streak`),
         h('div', {}, img('sparkle', 18), ` ${p.sparkles} sparkles this season`),
         app.st.season.trial ? null : h('div', { class: 'small muted' }, `${p.sparkleProgress} of ${per} sparkles toward clearing an Oops`))),
+      app.me === p.id || app.isGrown() ? h('div', { class: 'row section' },
+        h('button', { class: 'btn tiny', onclick: () => { close(); buddySheet(app, p.id); } }, `✏️ Change ${app.me === p.id ? 'my' : p.name + '’s'} buddy`)) : null,
       p.questNeeded ? h('div', { class: 'banner section' }, 'Time to spin the quest wheel! ', h('button', { class: 'btn tiny yellow', onclick: () => { close(); app.go('quests'); } }, 'Go to Quests')) : null,
       p.quest ? h('div', { class: 'banner section' }, `Helper Quest: ${p.quest.text} (by ${prettyDay(p.quest.due)})`) : null,
       h('div', { class: 'big-buttons' },
         h('button', { class: 'big-btn oops', onclick: () => { close(); oopsSheet(app, id); } }, img(icon.sprite, 32), 'Oops'),
         h('button', { class: 'big-btn sparkle', onclick: () => { close(); sparkleSheet(app, id); } }, img('sparkle', 32), 'Sparkle'),
         h('button', { class: 'big-btn quests', onclick: () => { close(); app.trailFor = id; app.go('trail'); } }, img('scroll', 32), 'Trail')));
+  });
+}
+
+// Pick a buddy and give it a name. Everyone can change their own; grown-ups
+// can change anyone's.
+function buddySheet(app, id) {
+  const m = app.member(id);
+  let buddy = m.buddy, name = buddyName(m);
+  sheet(`${m.name}’s buddy`, (body, close) => {
+    const draw = () => {
+      const input = h('input', { class: 'text', value: name, maxlength: 16, oninput: e => { name = e.target.value; } });
+      put(clear(body),
+        h('div', { class: 'center' }, img(buddy, 96), h('div', {}, h('b', {}, name || BUDDY_NAMES[buddy]))),
+        h('p', { class: 'small' }, 'Pick your buddy'),
+        h('div', { class: 'pick-grid' }, BUDDIES.map(b => h('button', { class: 'pick' + (buddy === b ? ' on' : ''), onclick: () => {
+          play('boop');
+          // Switching buddy takes its name too, unless you already renamed it.
+          if (!name || name === BUDDY_NAMES[buddy]) name = BUDDY_NAMES[b];
+          buddy = b; draw();
+        } }, img(b, 44), BUDDY_NAMES[b]))),
+        h('label', { class: 'field' }, 'Buddy’s name', input),
+        h('button', { class: 'btn primary block section', onclick: async () => {
+          const nm = (input.value || '').trim() || BUDDY_NAMES[buddy];
+          if (await app.updateRow('members', id, { buddy, buddy_name: nm }, `${m.name}’s buddy is now ${nm}`)) {
+            close(); play('sparkle'); app.say(`Hi ${nm}! 👋`, 'dance'); app.render();
+          }
+        } }, 'Save'));
+    };
+    draw();
   });
 }
 
@@ -800,16 +832,18 @@ export function settings(app, screen) {
 
 function memberRow(app, m) {
   const name = h('input', { class: 'text', value: m.name, maxlength: 24 });
+  const bname = h('input', { class: 'text', value: buddyName(m), maxlength: 16, 'aria-label': 'Buddy name' });
   const role = h('select', {}, ['adult', 'kid'].map(r => h('option', { value: r, selected: m.role === r ? true : null }, ROLE_LABEL[r])));
   let buddy = m.buddy, color = m.color;
   const pickers = h('div');
   const paint = () => put(clear(pickers), 
-    h('div', { class: 'quick' }, BUDDIES.map(b => h('button', { class: 'chip small' + (buddy === b ? ' on' : ''), onclick: () => { buddy = b; paint(); }, 'aria-label': b }, img(b, 22)))),
+    h('div', { class: 'quick' }, BUDDIES.map(b => h('button', { class: 'chip small' + (buddy === b ? ' on' : ''), onclick: () => { if (bname.value.trim() === BUDDY_NAMES[buddy]) bname.value = BUDDY_NAMES[b]; buddy = b; paint(); }, 'aria-label': b }, img(b, 22)))),
     h('div', { class: 'quick' }, COLOR_KEYS.map(c => h('button', { class: 'chip small' + (color === c ? ' on' : ''), style: { background: COLORS[c][0] }, onclick: () => { color = c; paint(); } }, c))));
   paint();
   return h('div', { class: `card bg-${m.color}` }, h('div', { class: 'row' }, buddyImg({ buddy }, 32), name, role), pickers,
+    h('label', { class: 'field' }, 'Buddy’s name', bname),
     h('button', { class: 'btn tiny primary', style: { marginTop: '6px' }, onclick: async () => {
-      if (await app.updateRow('members', m.id, { name: name.value.trim() || m.name, role: role.value, buddy, color }, `Update ${m.name}`)) { toast('Saved'); app.render(); }
+      if (await app.updateRow('members', m.id, { name: name.value.trim() || m.name, role: role.value, buddy, color, buddy_name: bname.value.trim() || BUDDY_NAMES[buddy] }, `Update ${m.name}`)) { toast('Saved'); app.render(); }
     } }, 'Save'));
 }
 
