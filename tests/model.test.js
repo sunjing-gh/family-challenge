@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCSV, toCSV } from '../js/csv.js';
-import { buildState, resolveEvents, seasons, proposalStatus, personSeason, settingsMap, currentStreak, familyStreak } from '../js/model.js';
+import { buildState, resolveEvents, seasons, withStatus, seasonSummary, personSeason, settingsMap, currentStreak, familyStreak } from '../js/model.js';
 import { seedData } from '../js/schema.js';
 import { weekStart, addDays } from '../js/dates.js';
 
@@ -96,22 +96,50 @@ test('family clean week earns ice cream (not in the trial)', () => {
   assert.equal(f.owed, 1);
 });
 
-test('voting: majority passes, a 🤔 waits for council, parents overrule, expiry', () => {
+test('old council suggestions: passed votes still count, the rest become ideas', () => {
   const members = base().members;
-  const p = { id: 'p1', status: 'proposed', proposed_on: '2026-12-01' };
+  const p = { id: 'p1', type: 'quest', status: 'proposed', proposed_on: '2026-12-01' };
   const v = (member, vote, d) => ({ proposal_id: 'p1', member, vote, date: d });
-  let r = proposalStatus(p, [v('ruiqi', 'up', '2026-12-01T10:00'), v('ruizhen', 'up', '2026-12-01T11:00')], members, S, '2026-12-02');
-  assert.equal(r.status, 'open');
-  r = proposalStatus(p, [v('ruiqi', 'up', '2026-12-01T10:00'), v('ruizhen', 'up', '2026-12-01T11:00'), v('mum', 'up', '2026-12-02T08:00')], members, S, '2026-12-02');
-  assert.equal(r.status, 'agreed'); assert.equal(r.agreed_on, '2026-12-02');
-  r = proposalStatus(p, [v('ruiqi', 'talk', '2026-12-01T10:00')], members, S, '2026-12-20');
-  assert.equal(r.status, 'council');
-  r = proposalStatus(p, [v('sun', 'down', '2026-12-01T10:00'), v('mum', 'down', '2026-12-01T10:00')], members, S, '2026-12-02');
-  assert.equal(r.status, 'declined');
-  r = proposalStatus(p, [], members, S, '2026-12-08');
-  assert.equal(r.status, 'expired');
-  r = proposalStatus({ ...p, status: 'agreed', agreed_on: '2026-12-03' }, [v('sun', 'down', '2026-12-01T10:00')], members, S, '2026-12-05');
-  assert.equal(r.status, 'agreed');
+  const passed = [v('ruiqi', 'up', '2026-12-01T10:00'), v('ruizhen', 'up', '2026-12-01T11:00'), v('mum', 'up', '2026-12-02T08:00')];
+  assert.equal(withStatus([p], passed, members, S, '2026-12-02')[0].status, 'agreed');
+  assert.equal(withStatus([p], [v('ruiqi', 'talk', '2026-12-01T10:00')], members, S, '2026-12-03')[0].status, 'idea');
+  assert.equal(withStatus([p], [], members, S, '2026-12-20')[0].status, 'idea');
+  assert.equal(withStatus([{ ...p, status: 'agreed' }], [], members, S, '2026-12-20')[0].status, 'agreed');
+  // New families start with the example quests already on their lists.
+  assert.equal(buildState(base(), T0, T0 + 'T12:00').rules.filter(r => r.type === 'quest' && r.status === 'agreed').length, 12);
+});
+
+test('season summary: Oops by habit with notes, sparkles in and out, best clean streak', () => {
+  n = 0;
+  const d = base();
+  d.events = [
+    ev({ type: 'oops', person: 'ruizhen', date: '2026-12-08T08:00', habit: 'h-seatbelt', note: 'forgot in the car park' }),
+    ev({ type: 'oops', person: 'ruizhen', date: '2026-12-09T18:00', habit: 'h-table', note: '' }),
+    ev({ type: 'oops', person: 'ruizhen', date: '2026-12-20T08:00', habit: 'h-seatbelt', note: 'again' }),
+    ev({ type: 'oops', person: 'ruizhen', date: '2026-12-02T08:00', habit: 'h-seatbelt' }), // trial week, not Season 1
+    ev({ type: 'sparkle', person: 'ruizhen', date: '2026-12-10T19:00', note: 'Kind words', logged_by: 'ruiqi' }),
+    ev({ type: 'sparkle', person: 'ruiqi', date: '2026-12-11T19:00', note: 'Helped', logged_by: 'ruizhen' }),
+  ];
+  const st = buildState(d, '2027-01-03', '2027-01-03T12:00');
+  const s1 = st.seasonList.find(s => s.n === 1);
+  const sum = seasonSummary('ruizhen', st.events, s1, st.settings, '2027-01-03');
+  assert.equal(sum.oops.length, 3);
+  assert.deepEqual(sum.byHabit, { 'h-seatbelt': 2, 'h-table': 1 });
+  assert.equal(sum.oops[0].note, 'forgot in the car park');
+  assert.equal(sum.sparkles.length, 1); assert.equal(sum.sparkles[0].logged_by, 'ruiqi');
+  assert.equal(sum.given.length, 1);
+  assert.equal(sum.bestStreak, 11); // 21 to 31 Dec
+});
+
+test('a sparkle can be edited (time) and removed', () => {
+  n = 0;
+  const rows = [ev({ id: 's1', type: 'sparkle', person: 'ruiqi', date: '2026-11-30T19:00', note: 'Kind words' })];
+  rows.push(ev({ type: 'edit', replaces_id: 's1', person: 'ruiqi', habit: '', date: '2026-11-30T08:15', note: 'Kind words' }));
+  let out = resolveEvents(rows);
+  assert.equal(out[0].date, '2026-11-30T08:15');
+  rows.push(ev({ type: 'remove', replaces_id: 's1', person: 'ruiqi' }));
+  out = resolveEvents(rows);
+  assert.equal(out[0].removed, true);
 });
 
 test('buildState on seed data', () => {

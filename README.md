@@ -13,8 +13,9 @@ through the GitHub API. No Firebase, no server.
 
 - **Home:** Mochi's room, everyone's buddy with their Oops counter and streak flame, and
   three big buttons: Oops, Sparkle, Quests.
-- **Oops:** pick the person, pick the habit, confirm the one gentle reminder came first.
-  Optional note and time. Anyone can log; only grown-ups (family PIN) can edit or remove.
+- **Oops:** pick the person, pick the habit, say what happened (optional) and when, and
+  confirm the one gentle reminder came first. *Add it, then log another* keeps the time, for
+  an end-of-day catch-up. Anyone can log; only grown-ups (family PIN) can edit or remove.
   The person can say "I don't think so" and someone else keeps it or drops it.
 - **Mochi's room:** tap an empty spot to drop a sparkle and Mochi runs to catch it. Tap the
   toy bricks and Mochi builds a tower (tap again: crash!). Tap Mochi for a new face (wink,
@@ -27,16 +28,21 @@ through the GitHub API. No Firebase, no server.
   ![The four family buddies](docs/screenshots/buddies.png)
 - **Personal habits:** a habit can be for everyone or just for some people (say, only Rui
   Zhen). When you log an Oops, you only see that person's habits. Suggestions name who a habit
-  is for, and grown-ups can change it later on the Rules page (👥 Who?). Each person has at
-  most 5 habits.
-- **Sparkles:** 5 sparkles clear one Oops. A 7-day clean streak clears one too.
+  is for, and grown-ups can change it on the Rules page. Each person has at most 5 habits.
+- **Sparkles:** say what happened and when (quick ideas to tap). 5 sparkles clear one Oops.
+  A 7-day clean streak clears one too. Grown-ups can change a Sparkle's time or note later in
+  the Trail, or remove it.
 - **Helper Quests:** at 3 Oops you spin a wheel of 3 to 5 quests from your own agreed list.
   Done by 3 days later; a quest buddy earns a sparkle. Finishing resets your Oops to zero.
-- **Family Council:** suggest a habit, rule, quest, reward or pet name. 👍 🤔 👎 voting,
-  majority wins, 🤔 waits for the next council, proposals expire after 7 days, and grown-ups
-  can approve or decline anything (final say). Seatbelts are marked non-negotiable.
+- **Rules:** one page with our habits, rules, rewards, everyone's Helper Quest list and
+  Mochi's name. The family talks things over; a grown-up (family PIN) taps **+ Add** or ✏️
+  to add, edit or remove. No voting in the app. Seatbelts are marked non-negotiable.
 - **Trail and Stats:** a timeline per person (edits shown, like "Mum moved this from Mon to
   Tue"), a kind leaderboard (longest streak, most sparkles *given*), and Oops per week by habit.
+- **Season summary:** one card per person: Oops by habit with what happened, Sparkles with who
+  gave them, sparkles given, quests done, earn-backs and best clean streak. *Copy as text*
+  for a family chat. Home shows a link for two weeks after a season ends.
+- **Music:** an 8-bit loop (the intro video's tune). Off by default; 🎵 in the top bar.
 - **Seasons:** one trial week (Oops only, no quests or rewards), then Season 1 to
   31 Dec 2026, then roughly 3-month seasons. Mochi grows a stage each season.
 - **Mochi:** starts as an egg and hatches when the family agrees the starter rules. Mood
@@ -74,11 +80,11 @@ the rest by QR. About 5 minutes.
 |---|---|---|
 | `events.csv` | Oops, sparkle, quest, treat, and every edit | id, date, person, type, habit, note, logged_by, replaces_id, logged_at, buddy |
 | `members.csv` | family member | id, name, role, buddy, color, sort |
-| `rules.csv` | habit, rule, quest, reward or pet name (agreed or proposed) | id, type, text, icon, owner, status, agreed_on, proposed_by, proposed_on, locked, decided_by |
-
-In `rules.csv`, `owner` means who a row is for. For a quest, it is the person whose list it is on. For a habit, it lists member ids separated by spaces (`ruiqi ruizhen`); empty means everyone.
-| `votes.csv` | vote | proposal_id, member, vote, date |
+| `rules.csv` | habit, rule, quest, reward or pet name | id, type, text, icon, owner, status, agreed_on, proposed_by, proposed_on, locked, decided_by |
+| `votes.csv` | vote from the old Family Council (no longer used) | proposal_id, member, vote, date |
 | `settings.csv` | setting | key, value |
+
+In `rules.csv`, `owner` means who a row is for. For a quest, it is the person whose list it is on. For a habit, it lists member ids separated by spaces (`ruiqi ruizhen`); empty means everyone. A grown-up removing something sets `status` to `retired`, so past Oops keep their habit.
 
 `events.csv` is append-only. An edit, removal or second opinion is a new row whose
 `replaces_id` points at the original. If two devices save at once, GitHub refuses the second
@@ -92,7 +98,7 @@ a readable message ("Oops: Rui Zhen · Click in before we go (logged by Rui Qi)"
 - **Pixel art:** every sprite is a small text map in `js/sprites.js`. Mochi is drawn in code
   in `drawPet()`.
 - **Game numbers:** strikes per quest, streak length, sparkles per earn-back, quest days,
-  season dates and voting days are in `settings.csv` (Settings screen, grown-ups only).
+  and season dates are in `settings.csv` (Settings screen, grown-ups only).
 
 ## Developing
 
@@ -103,7 +109,7 @@ npm run serve       # then open http://localhost:8080
 
 Code map: `js/model.js` (all game rules, no DOM), `js/store.js` (GitHub and demo storage),
 `js/crypto.js` (PIN lock), `js/views.js` (screens), `js/setup.js` (connecting devices),
-`js/sprites.js` (pixel art). `vendor/qrcode.mjs` is
+`js/sprites.js` (pixel art), `js/sound.js` and `js/music.js` (sounds and music). `vendor/qrcode.mjs` is
 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 (MIT).
 
 Not in v1: saving while offline (queued Oops in the car), voice notes for proposals, one key

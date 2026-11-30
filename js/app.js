@@ -1,12 +1,13 @@
 // Family Challenge: start-up, shared state and the actions that save data.
 import { buildState } from './model.js';
 import { localDay, localMoment } from './dates.js';
-import { FILES, seedData } from './schema.js';
+import { FILES, seedData, BUDDY_SWITCH } from './schema.js';
 import { GitHubStore, LocalStore } from './store.js';
 import { checkPin, hashPin } from './crypto.js';
 import { h, clear, toast, askPin, put } from './ui.js';
 import { drawPet } from './sprites.js';
 import { play, isMuted, setMuted } from './sound.js';
+import { musicOn, setMusic } from './music.js';
 import * as views from './views.js';
 import * as setup from './setup.js';
 
@@ -137,6 +138,7 @@ export const app = {
       h('button', { class: 'chip small', title: 'Who is playing on this device?', onclick: () => views.whoAmI(this, true) }, me ? `I'm ${me.name}` : 'Who are you?'),
       h('button', { class: 'chip small' + (this.isGrown() ? ' on' : ''), title: this.isGrown() ? 'Grown-up mode is on. Tap to lock.' : 'Grown-up mode', onclick: async () => { if (this.isGrown()) this.lockGrown(); else if (await this.requireGrown()) { toast(`Grown-up mode on for ${GROWN_MINUTES} minutes`); this.render(); } } }, this.isGrown() ? '🔓' : '🔒'),
       h('button', { class: 'chip small', 'aria-label': isMuted() ? 'Sound off' : 'Sound on', onclick: () => { setMuted(!isMuted()); this.renderTop(); } }, isMuted() ? '🔇' : '🔊'),
+      h('button', { class: 'chip small' + (musicOn() ? ' on' : ' dim'), 'aria-label': musicOn() ? 'Music on. Tap to stop.' : 'Music off. Tap to play.', title: 'Background music', onclick: () => { setMusic(!musicOn()); this.renderTop(); } }, '🎵'),
     ));
     if (this.store?.kind === 'demo') top.append(h('div', { class: 'banner pink small' }, 'Demo mode: saved in this browser only. ', h('a', { href: '#', onclick: e => { e.preventDefault(); setup.leaveDemo(this); } }, 'Set up for real')));
     if (s?.trial) top.append(h('div', { class: 'banner small' }, `Trial week until ${views.pretty(s.end)}: we just notice Oops. Quests and rewards start after.`));
@@ -150,9 +152,9 @@ export const app = {
   renderNav() {
     const nav = clear(document.getElementById('nav'));
     if (!this.st) return;
-    const items = [['home', '🏠', 'Home'], ['quests', '🧹', 'Quests'], ['council', '🗳️', 'Council'], ['trail', '📜', 'Trail'], ['settings', '⚙️', 'Settings']];
+    const items = [['home', '🏠', 'Home'], ['quests', '🧹', 'Quests'], ['rules', '📋', 'Rules'], ['trail', '📜', 'Trail'], ['settings', '⚙️', 'Settings']];
     nav.append(h('div', { class: 'nav-inner' }, items.map(([v, icon, label]) =>
-      h('button', { class: this.view === v || (v === 'trail' && this.view === 'stats') ? 'on' : '', onclick: () => this.go(v), 'aria-current': this.view === v ? 'page' : null },
+      h('button', { class: this.view === v || (v === 'trail' && ['stats', 'summary'].includes(this.view)) ? 'on' : '', onclick: () => this.go(v), 'aria-current': this.view === v ? 'page' : null },
         h('span', { style: { fontSize: '20px' } }, icon), label))));
   },
 
@@ -192,6 +194,7 @@ async function boot() {
     }
     if (missing.length) await fillMissing(missing);
     app.rebuild();
+    await switchBuddies();
     if (!app.st.settings.pin_hash) return setup.choosePin(app, screen, boot);
     if (!app.me || !app.member(app.me)) views.whoAmI(app, false);
     app.render();
@@ -211,6 +214,18 @@ async function fillMissing(missing) {
   for (const name of missing) {
     app.data[name] = await app.store.change(name, () => seed[name], `Create ${FILES[name].path}`);
   }
+}
+
+// One time only: give the family the buddies they picked (dog, cow, chick,
+// turtle). Settings in the file say it has run, so later changes stick.
+async function switchBuddies() {
+  const { key, to } = BUDDY_SWITCH;
+  if ((app.data.settings || []).some(r => r.key === key)) return;
+  try {
+    if (await app.save('members', rows => rows.map(m => to[m.id] ? { ...m, buddy: to[m.id][0], buddy_name: to[m.id][1] } : m), 'New buddies: dog, cow, chick and turtle')) {
+      await app.setSettings({ [key]: '1' }, 'Buddy switch done');
+    }
+  } catch { /* try again next time */ }
 }
 
 async function seedDemo() {
