@@ -33,7 +33,7 @@ export function welcome(app, screen, boot) {
 
 export function connectForm(app, screen, boot) {
   const owner = h('input', { class: 'text', value: 'sunjing-gh', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
-  const repo = h('input', { class: 'text', value: 'family-challenge-data', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  const repo = h('input', { class: 'text', value: 'Family-challenge-data', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   const token = h('input', { class: 'text', type: 'password', placeholder: 'github_pat_…', autocomplete: 'off', spellcheck: 'false' });
   const status = h('p', { class: 'small muted' });
   const go = h('button', { class: 'btn primary block', onclick: async () => {
@@ -54,7 +54,7 @@ export function connectForm(app, screen, boot) {
   clear(screen).append(
     h('h2', {}, 'Connect the data repo'),
     h('ol', { class: 'steps small' },
-      h('li', {}, 'On GitHub, create a ', h('b', {}, 'private'), ' repo, for example ', h('code', {}, 'family-challenge-data'), '. It can be empty.'),
+      h('li', {}, 'On GitHub, create a ', h('b', {}, 'private'), ' repo, for example ', h('code', {}, 'Family-challenge-data'), '. It can be empty.'),
       h('li', {}, 'Make a fine-grained key: ', h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener' }, 'GitHub → new fine-grained token'), '. Choose ', h('b', {}, 'Only select repositories'), ' → the data repo, and under Repository permissions set ', h('b', {}, 'Contents: Read and write'), '. Set it to expire in a year.'),
       h('li', {}, 'Paste it below. It stays in this browser and is only ever sent to GitHub.')),
     h('label', { class: 'field' }, 'GitHub owner', owner),

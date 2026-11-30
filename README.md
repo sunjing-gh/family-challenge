@@ -35,7 +35,7 @@ hold what happened.
 ## Setting it up
 
 1. **Create the data repo.** On GitHub make a new **private** repo, e.g.
-   `family-challenge-data`. It can be empty; the app writes the starter files.
+   `Family-challenge-data`. It can be empty; the app writes the starter files.
 2. **Make a key.** GitHub → Settings → Developer settings → Fine-grained tokens → Generate.
    - Repository access: *Only select repositories* → the data repo.
    - Repository permissions: **Contents: Read and write**. Nothing else.
