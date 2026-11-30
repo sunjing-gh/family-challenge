@@ -41,12 +41,18 @@ const EGG_REACTIONS = [
   { anim: 'squish', sound: 'tick', lines: ['Crack? No, not yet!', 'I’m getting cosy in here.', 'Soon!'] },
 ];
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+// Faces Mochi can pull when tapped (see drawPet in sprites.js).
+const FACES = ['happy', 'wink', 'love', 'surprised', 'silly', 'starry', 'sleepy', 'puzzled'];
+// Lets the room (sparkles, bricks) steer the pet drawn by petView.
+let petCtl = null;
 
 function floatUp(room, sprite, count = 3) {
   if (!room) return;
   for (let i = 0; i < count; i++) {
     const f = img(sprite, 20 + Math.floor(Math.random() * 10), { cls: 'floaty' });
-    f.style.left = (32 + Math.random() * 30) + '%';
+    // Float up from wherever Mochi is standing.
+    const cx = room.querySelector('.pet-wrap')?.offsetLeft ?? room.clientWidth * 0.34;
+    f.style.left = (cx - 40 + Math.random() * 80) + 'px';
     f.style.bottom = (60 + Math.random() * 40) + 'px';
     f.style.animationDelay = (i * 0.18) + 's';
     room.append(f);
@@ -57,7 +63,7 @@ function floatUp(room, sprite, count = 3) {
 function petView(app) {
   const { pet } = app.st;
   const el = h('img', { class: 'px pet ' + (app.petAnim ? 'anim-' + app.petAnim : 'anim-bounce'), alt: `${app.st.petName}, feeling ${pet.mood}. Tap to play!`, role: 'button', tabindex: '0' });
-  let frame = 0, face = '', faceUntil = 0, last = -1, taps = [];
+  let frame = 0, face = '', faceUntil = 0, last = -1, lastFace = '', taps = [];
   const paint = () => {
     const blink = frame % 7 === 6;
     const f = Date.now() < faceUntil ? face : app.petAnim === 'wobble' ? 'puzzled' : app.petAnim === 'dance' ? 'happy' : pet.mood;
@@ -81,13 +87,24 @@ function petView(app) {
       last = i; r = TAP_REACTIONS[i];
     }
     play(r.sound);
-    if (r.face) { face = r.face; faceUntil = Date.now() + 1800; }
+    // A new expression every tap, never the same one twice running.
+    if (r.face) {
+      let f; do { f = pick(FACES); } while (f === lastFace);
+      lastFace = f; face = f; faceUntil = Date.now() + 2200;
+    }
     el.className = 'px pet'; void el.offsetWidth; el.className = 'px pet anim-' + r.anim;
     paint();
     if (bubble) bubble.textContent = pick(r.lines).replace('{name}', name);
     if (r.float) floatUp(room, r.float);
   };
-  el.addEventListener('click', react);
+  el.addEventListener('click', e => { e.stopPropagation(); react(); });
+  petCtl = {
+    el,
+    setFace(f, ms = 1800) { face = f; faceUntil = Date.now() + ms; paint(); },
+    anim(name) { el.className = 'px pet'; void el.offsetWidth; el.className = 'px pet anim-' + name; },
+    say(text) { const b = el.closest('.room')?.querySelector('.bubble'); if (b) b.textContent = text; },
+    canMove: pet.stage > 0,
+  };
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); react(); } });
   if (app.petAnim) setTimeout(() => { app.petAnim = ''; }, 100);
   return el;
@@ -113,16 +130,21 @@ function petLine(app) {
 export function home(app, screen) {
   const { people, family, pet } = app.st;
   const toysUnlocked = TOYS.slice(0, Math.min(TOYS.length, family.earned));
-  const room = h('div', { class: 'room' },
+  const bricks = h('button', { class: 'bricks', 'aria-label': 'Toy bricks' }, img(app.bricksUp ? 'tower' : 'bricks', app.bricksUp ? 40 : 44));
+  const wrap = h('div', { class: 'pet-wrap', style: app.petX ? { left: app.petX + 'px' } : null }, petView(app));
+  const room = h('div', { class: 'room', title: 'Tap anywhere to drop a sparkle' },
     h('div', { class: 'window' }), h('div', { class: 'wall-stripe' }),
+    h('div', { class: 'sofa' }, img('sofa', 132)),
     toysUnlocked.map((t, i) => {
-      const spot = [{ left: '8px' }, { right: '10px' }, { left: '64px', bottom: '22px' }, { left: '30%', bottom: '4px' }, { right: '60px', bottom: '40px' }][i];
-      return h('div', { class: 'toy', style: spot }, img(t, t === 'rug' ? 70 : 34));
+      const spot = [{ left: '8px' }, { left: '96px', bottom: '6px' }, { left: '6px', bottom: '40px' }, { left: '30%', bottom: '2px' }, { right: '8px', bottom: '64px' }][i];
+      return h('div', { class: 'toy', style: spot }, img(t, t === 'rug' ? 70 : 30));
     }),
+    bricks,
     h('div', { class: 'pet-name' }, app.st.petName.toUpperCase()),
     h('div', { class: 'bubble' }, petLine(app)),
-    h('div', { class: 'pet-wrap' }, petView(app)));
+    wrap);
   put(screen, room);
+  roomPlay(app, room, wrap, bricks);
 
   if (pet.stage === 0) {
     put(screen, h('div', { class: 'banner section' }, h('b', {}, 'Ready to hatch? '),
@@ -173,6 +195,67 @@ export function home(app, screen) {
       t ? `Up to date as of ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} · ` : '',
       h('a', { href: '#', onclick: async e => { e.preventDefault(); try { await app.reload(false); toast('Up to date!'); } catch { /* toast shown */ } } }, '↻ Refresh')));
   }
+}
+
+// Tapping the room drops a sparkle that Mochi runs to catch. Tapping the
+// bricks sends Mochi over to build a tower, or knock it down.
+function roomPlay(app, room, wrap, bricks) {
+  let chase = 0;
+  const half = () => (wrap.offsetWidth || 150) / 2;
+  const moveTo = (x, then) => {
+    const ctl = petCtl;
+    const id = ++chase;
+    const w = room.clientWidth;
+    const target = Math.max(half() - 30, Math.min(w - half() + 30, x));
+    const from = wrap.offsetLeft;
+    const dist = Math.abs(target - from);
+    const ms = Math.min(1400, 250 + dist * 4);
+    wrap.style.transition = `left ${ms}ms ease-in-out`;
+    wrap.style.left = target + 'px';
+    app.petX = target;
+    wrap.classList.toggle('face-left', target < from);
+    ctl?.anim('hop');
+    setTimeout(() => { if (id === chase) then(); }, ms);
+  };
+  room.addEventListener('click', e => {
+    if (e.target.closest('.bubble, .pet-name, .bricks, .pet')) return;
+    const box = room.getBoundingClientRect();
+    const x = e.clientX - box.left;
+    const floorTop = box.height * 0.62;
+    const y = Math.max(floorTop + 6, Math.min(box.height - 22, e.clientY - box.top));
+    const spark = img('sparkle', 26, { cls: 'dropped' });
+    spark.style.left = (x - 13) + 'px'; spark.style.top = (y - 13) + 'px';
+    room.querySelectorAll('.dropped').forEach(d => d.remove());
+    room.append(spark);
+    play('tick');
+    const ctl = petCtl;
+    if (!ctl?.canMove) { ctl?.anim('wobble'); ctl?.say(pick(['I can’t chase yet, I’m an egg!', 'Ooh, shiny! Soon I’ll catch it!'])); setTimeout(() => spark.remove(), 1500); return; }
+    ctl.setFace(pick(['surprised', 'starry']), 1200);
+    ctl.say(pick(['Ooh, a sparkle!', 'Mine! Mine!', 'I’m coming!', 'Shiny!']));
+    moveTo(x, () => {
+      spark.classList.add('caught');
+      setTimeout(() => spark.remove(), 400);
+      play('sparkle');
+      ctl.setFace(pick(['happy', 'love', 'silly']), 1800);
+      ctl.anim(pick(['dance', 'bounce-big', 'squish']));
+      ctl.say(pick(['Got it! ✨', 'Yum, sparkly!', 'Caught it! Again?', 'Hehe, too slow, sparkle!']));
+    });
+  });
+  bricks.addEventListener('click', e => {
+    e.stopPropagation();
+    const ctl = petCtl;
+    if (!ctl?.canMove) { play('boop'); ctl?.say('Bricks! I’ll play once I hatch.'); return; }
+    const bx = bricks.offsetLeft + bricks.offsetWidth / 2;
+    ctl.say(app.bricksUp ? 'Watch this…' : 'Building time!');
+    moveTo(bx + (bx > room.clientWidth / 2 ? -half() + 20 : half() - 20), () => {
+      app.bricksUp = !app.bricksUp;
+      bricks.firstChild.replaceWith(img(app.bricksUp ? 'tower' : 'bricks', app.bricksUp ? 40 : 44));
+      play(app.bricksUp ? 'jump' : 'oops');
+      ctl.setFace(app.bricksUp ? 'starry' : 'silly', 1800);
+      ctl.anim(app.bricksUp ? 'bounce-big' : 'wobble');
+      ctl.say(app.bricksUp ? pick(['I built a tower! 🏰', 'Look how tall!', 'Ta-da! A tower!']) : pick(['CRASH! Hehehe!', 'Oops-a-daisy! Again!', 'Boom! Let’s build it again!']));
+    });
+  });
 }
 
 // ------------------------------------------------------------------ who

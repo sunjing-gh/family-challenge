@@ -16,6 +16,10 @@ through the GitHub API. No Firebase, no server.
 - **Oops:** pick the person, pick the habit, confirm the one gentle reminder came first.
   Optional note and time. Anyone can log; only grown-ups (family PIN) can edit or remove.
   The person can say "I don't think so" and someone else keeps it or drops it.
+- **Mochi's room:** tap an empty spot to drop a sparkle and Mochi runs to catch it. Tap the
+  toy bricks and Mochi builds a tower (tap again: crash!). Tap Mochi for a new face (wink,
+  heart eyes, starry eyes, silly tongue, surprised and more) plus a random dance, sound and
+  line. There is a sofa to lounge by, and toys appear as the family earns clean weeks.
 - **Buddies:** each person picks a little pixel buddy and names it: Sunny the sun, Bonbon with
   her bow, Pip, a clever yellow buddy in a graduation cap, and Shelby the turtle, plus a few extras. Tap your
   own buddy on Home → Change my buddy. Grown-ups can change anyone's.

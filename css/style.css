@@ -121,9 +121,20 @@ p { margin: 6px 0; }
 }
 .room .wall-stripe { position: absolute; left: 0; right: 0; top: 56%; height: 8px; background: #d8c3a5; }
 .room .toy { position: absolute; bottom: 14px; }
+.room { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.room .sofa { position: absolute; right: 14px; top: calc(62% - 46px); }
+.room .bricks { position: absolute; z-index: 3; right: 18px; bottom: 8px; background: none; border: 0; padding: 4px; cursor: pointer; }
+.room .dropped { position: absolute; z-index: 3; animation: drop .35s ease-out, twinkle .8s ease-in-out .35s infinite; }
+.room .dropped.caught { animation: pop .35s ease-out forwards; }
+.pet-wrap.face-left .pet { scale: -1 1; }
+@keyframes drop { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes twinkle { 50% { transform: scale(1.2) rotate(20deg); } }
+@keyframes pop { to { transform: scale(2); opacity: 0; } }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 25%, 75% { transform: translateY(-12px); } 50% { transform: translateY(0); } }
+.anim-hop { animation: hop .45s ease-in-out 3; }
 .room .window { position: absolute; top: 16px; left: 18px; width: 64px; height: 50px; border: 3px solid var(--ink); background: #bfe6ff; border-radius: 4px; }
 .room .window::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 3px solid var(--ink); }
-.pet-wrap { position: absolute; left: 34%; bottom: 8px; transform: translateX(-50%); text-align: center; }
+.pet-wrap { position: absolute; left: 34%; bottom: 8px; z-index: 2; transform: translateX(-50%); text-align: center; }
 .pet { width: 150px; height: 140px; cursor: pointer; }
 .bubble {
   position: absolute; top: 10px; right: 10px; max-width: 54%; background: #fff; border: 3px solid var(--ink);
@@ -163,7 +174,7 @@ p { margin: 6px 0; }
 .anim-sway { animation: sway 1s ease-in-out 2; }
 .floaty { position: absolute; pointer-events: none; animation: floatup 1.8s ease-out forwards; opacity: 0; }
 .anim-think { animation: think .5s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .anim-wobble, .anim-dance, .anim-bounce, .anim-think, .anim-spin, .anim-squish, .anim-bounce-big, .anim-sway, .floaty { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .anim-hop, .room .dropped, .anim-wobble, .anim-dance, .anim-bounce, .anim-think, .anim-spin, .anim-squish, .anim-bounce-big, .anim-sway, .floaty { animation: none; } }
 
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
 .confetti i { position: absolute; top: -12px; width: 10px; height: 10px; animation: fall 1.8s linear forwards; }
